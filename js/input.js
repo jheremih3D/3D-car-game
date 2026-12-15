@@ -6,6 +6,8 @@ import { unlockAudio, toggleAudioMute } from './audio.js';
 import { toggleTraffic } from './ai.js';
 import { toggleTimeAttack, triggerOrClearPoliceHeat, toggleGhostCar, selectUnderglow, selectFlameStyle } from './arcade.js';
 import { cycleMinimapMode } from './minimap.js';
+import { isGameStarted } from './menu.js';
+import { toggleBloom } from './postfx.js';
 
 // =========================================================================
     // 10. KEYBOARD, TOUCH, LIVE TUNING SLIDERS & HUD UPDATER
@@ -14,6 +16,12 @@ import { cycleMinimapMode } from './minimap.js';
     const hudGearEl = document.getElementById('hud-gear');
     const hudNitroBar = document.getElementById('hud-nitro-bar');
     const hudSpeedCard = document.getElementById('hud-speed-card');
+    const hudGaugeArc = document.getElementById('gauge-arc');
+    const hudGaugeNeedle = document.getElementById('gauge-needle');
+    const speedLinesEl = document.getElementById('speed-lines');
+    const GAUGE_MAX_KMH = 240;
+    const GAUGE_SWEEP_LEN = 2 * Math.PI * 54 * 0.75;   // arc length of the 270-degree sweep (r = 54)
+    let speedLinesTimer = 0;
 
     function initInput() {
       const toggleDrawer = (drawerId, arrowId, btnId) => {
@@ -52,11 +60,13 @@ import { cycleMinimapMode } from './minimap.js';
           document.activeElement.blur();
         }
 
+        if (!isGameStarted()) return;
+
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
           e.preventDefault();
         }
 
-        if (e.repeat && ['KeyC', 'KeyR', 'KeyM', 'KeyH', 'KeyG', 'KeyL', 'KeyV', 'KeyT', 'KeyN', 'KeyP', 'KeyK', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(e.code)) {
+        if (e.repeat && ['KeyC', 'KeyR', 'KeyM', 'KeyH', 'KeyG', 'KeyL', 'KeyV', 'KeyT', 'KeyN', 'KeyP', 'KeyK', 'KeyO', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(e.code)) {
           return;
         }
 
@@ -125,6 +135,9 @@ import { cycleMinimapMode } from './minimap.js';
             break;
           case 'KeyP':
             toggleTimeAttack();
+            break;
+          case 'KeyO':
+            toggleBloom();
             break;
           case 'KeyK':
             triggerOrClearPoliceHeat();
@@ -379,6 +392,27 @@ import { cycleMinimapMode } from './minimap.js';
     function updateHUD(dt) {
       const kmh = Math.round(Math.abs(carState.speed) * 3.6);
       if (hudSpeedEl) hudSpeedEl.textContent = String(kmh);
+
+      // Round speedometer: glowing arc + needle
+      const gaugeFrac = Math.min(1, kmh / GAUGE_MAX_KMH);
+      if (hudGaugeArc) {
+        hudGaugeArc.setAttribute('stroke-dasharray', `${(GAUGE_SWEEP_LEN * gaugeFrac).toFixed(1)} 999`);
+      }
+      if (hudGaugeNeedle) {
+        hudGaugeNeedle.setAttribute('transform', `rotate(${(135 + 270 * gaugeFrac).toFixed(1)} 70 70)`);
+      }
+
+      // Speed lines: fade in past ~70 km/h, stronger under Nitro
+      if (speedLinesEl) {
+        const base = Math.max(0, Math.min(1, (kmh - 80) / 110)) * 0.42;
+        const target = base + (juiceState.isBoosting ? 0.3 : 0);
+        speedLinesEl.style.opacity = target.toFixed(2);
+        speedLinesTimer -= dt;
+        if (speedLinesTimer <= 0 && target > 0.02) {
+          speedLinesTimer = 0.07;
+          speedLinesEl.style.transform = `rotate(${((Math.random() - 0.5) * 3).toFixed(2)}deg) scale(1.06)`;
+        }
+      }
 
       if (hudNitroBar) {
         hudNitroBar.style.width = `${Math.round(juiceState.nitro)}%`;

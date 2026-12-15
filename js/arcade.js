@@ -3,6 +3,7 @@ import { scene, carState, collisionState, aiState, cameraState, juiceState, arca
 import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js';
 import { playCollisionSound, playArcadeChime } from './audio.js';
 import { resetCar } from './car.js';
+import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js';
 
 // =========================================================================
     // 6D. ARCADE HOOKS: COMBOS, TIME-ATTACK, POLICE PURSUIT, GHOST & GARAGE
@@ -217,6 +218,80 @@ import { resetCar } from './car.js';
       showToast(arcadeState.ghostEnabled ? 'Best-Lap Ghost Enabled' : 'Best-Lap Ghost Hidden');
     }
 
+    // ---- Police light helpers ----
+    // HDR-ish linear colours: bright enough to bloom, saturated enough to read as red / blue.
+    const POLICE_RED_ON = new THREE.Color().setRGB(4.0, 0.1, 0.06, THREE.LinearSRGBColorSpace);
+    const POLICE_RED_OFF = new THREE.Color().setRGB(0.22, 0.012, 0.01, THREE.LinearSRGBColorSpace);
+    const POLICE_BLUE_ON = new THREE.Color().setRGB(0.12, 0.42, 4.0, THREE.LinearSRGBColorSpace);
+    const POLICE_BLUE_OFF = new THREE.Color().setRGB(0.012, 0.03, 0.2, THREE.LinearSRGBColorSpace);
+
+    let _policeGlowTex = null;
+    function getPoliceGlowTexture() {
+      if (!_policeGlowTex) _policeGlowTex = createGlowSpriteTexture();
+      return _policeGlowTex;
+    }
+    let _policeDecalMat = null;
+    function getPoliceDecalMaterial() {
+      if (!_policeDecalMat) {
+        _policeDecalMat = new THREE.MeshBasicMaterial({ map: createPoliceDecalTexture(), transparent: true, depthWrite: false });
+        _policeDecalMat.userData.shared = true;
+      }
+      return _policeDecalMat;
+    }
+
+    /** Real-style double-flash: red-red ... blue-blue ... repeating every 0.8s. */
+    function updatePoliceLights(cop, dt) {
+      cop.strobeClock = (cop.strobeClock + dt) % 0.8;
+      const t = cop.strobeClock;
+      const red = t < 0.07 || (t > 0.14 && t < 0.21);
+      const blue = (t > 0.4 && t < 0.47) || (t > 0.54 && t < 0.61);
+      cop.flashRed = red;
+      cop.flashBlue = blue;
+
+      cop.redBarMat.color.copy(red ? POLICE_RED_ON : POLICE_RED_OFF);
+      cop.blueBarMat.color.copy(blue ? POLICE_BLUE_ON : POLICE_BLUE_OFF);
+      cop.redHalo.visible = red;
+      cop.redHalo.material.opacity = red ? 0.8 : 0;
+      cop.blueHalo.visible = blue;
+      cop.blueHalo.material.opacity = blue ? 0.8 : 0;
+
+      cop.strobeLight.color.setHex(red ? 0xef4444 : 0x3b82f6);
+      cop.strobeLight.intensity = (red || blue) ? 4.2 : 0.4;
+    }
+
+    // Red/blue edge pulse on screen when a cruiser is close (element is #police-flash)
+    let _policeFlashEl = null;
+    let _pfRed = 0;
+    let _pfBlue = 0;
+    function updatePoliceFlashOverlay(dt) {
+      if (!_policeFlashEl) _policeFlashEl = document.getElementById('police-flash');
+      if (!_policeFlashEl) return;
+
+      let tr = 0;
+      let tb = 0;
+      if (arcadeState.heatLevel > 0 && arcadeState.cops.length > 0) {
+        let nearest = null;
+        let best = Infinity;
+        for (const cop of arcadeState.cops) {
+          const dx = cop.x - carState.group.position.x;
+          const dz = cop.z - carState.group.position.z;
+          const d = dx * dx + dz * dz;
+          if (d < best) { best = d; nearest = cop; }
+        }
+        const prox = THREE.MathUtils.clamp(1 - Math.sqrt(best) / 50, 0, 1);
+        const strength = prox > 0 ? 0.3 + 0.7 * prox : 0;
+        if (nearest) {
+          tr = nearest.flashRed ? strength : 0;
+          tb = nearest.flashBlue ? strength : 0;
+        }
+      }
+      // fast attack, slower decay -> flashes feel punchy but not harsh
+      _pfRed += (tr - _pfRed) * Math.min(1, dt * (tr > _pfRed ? 45 : 10));
+      _pfBlue += (tb - _pfBlue) * Math.min(1, dt * (tb > _pfBlue ? 45 : 10));
+      _policeFlashEl.style.setProperty('--pf-r', _pfRed.toFixed(3));
+      _policeFlashEl.style.setProperty('--pf-b', _pfBlue.toFixed(3));
+    }
+
     function createPoliceCarMesh() {
       const group = new THREE.Group();
       const blackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.35 });
@@ -245,20 +320,59 @@ import { resetCar } from './car.js';
       roof.position.set(0, 1.48, -0.15);
       group.add(roof);
 
-      // Flashing Red & Blue Roof Lightbar
-      const redBarMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      const blueBarMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6 });
-      const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.1, 0.28), blackMat);
+      // Flashing Red & Blue Roof Lightbar (colours are driven each frame by updatePoliceLights)
+      // toneMapped:false keeps the lenses vivid even when Glow FX is off.
+      const redBarMat = new THREE.MeshBasicMaterial({ color: POLICE_RED_OFF, toneMapped: false });
+      const blueBarMat = new THREE.MeshBasicMaterial({ color: POLICE_BLUE_OFF, toneMapped: false });
+      const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.32), blackMat);
       barBase.position.set(0, 1.56, -0.1);
       group.add(barBase);
 
-      const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.26), redBarMat);
-      redBar.position.set(0.3, 1.62, -0.1);
+      const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.3), redBarMat);
+      redBar.position.set(0.34, 1.63, -0.1);
       group.add(redBar);
 
-      const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.26), blueBarMat);
-      blueBar.position.set(-0.3, 1.62, -0.1);
+      const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.3), blueBarMat);
+      blueBar.position.set(-0.34, 1.63, -0.1);
       group.add(blueBar);
+
+      // Hidden-in-the-glass dash flashers, grille flashers and rear-deck flashers share the lens
+      // materials, so every light on the car strobes together.
+      const flasherGeo = new THREE.BoxGeometry(0.3, 0.07, 0.06);
+      [
+        [0.4, 1.3, 0.78, redBarMat], [-0.4, 1.3, 0.78, blueBarMat],     // front dash
+        [0.4, 1.3, -1.06, redBarMat], [-0.4, 1.3, -1.06, blueBarMat],   // rear deck
+        [0.38, 0.8, 2.2, redBarMat], [-0.38, 0.8, 2.2, blueBarMat]      // front grille
+      ].forEach(([fx, fy, fz, mat]) => {
+        const f = new THREE.Mesh(flasherGeo, mat);
+        f.position.set(fx, fy, fz);
+        group.add(f);
+      });
+
+      // Soft additive halos so the flashes visibly glow, even without bloom
+      const glowTex = getPoliceGlowTexture();
+      const makeHalo = (hex, x) => {
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: hex, blending: THREE.AdditiveBlending,
+          transparent: true, depthWrite: false, fog: false, opacity: 0
+        }));
+        halo.position.set(x, 1.78, -0.1);
+        halo.scale.setScalar(3.2);
+        halo.visible = false;
+        group.add(halo);
+        return halo;
+      };
+      const redHalo = makeHalo(0xff3b30, 0.34);
+      const blueHalo = makeHalo(0x2f7bff, -0.34);
+
+      // "POLICE" lettering on both door panels
+      const decalMat = getPoliceDecalMaterial();
+      [1, -1].forEach((side) => {
+        const decal = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.36), decalMat);
+        decal.position.set(side * 0.985, 0.66, -0.05);
+        decal.rotation.y = side * Math.PI / 2;
+        group.add(decal);
+      });
 
       const strobeLight = new THREE.PointLight(0xef4444, 3.2, 16);
       strobeLight.position.set(0, 1.85, -0.1);
@@ -291,12 +405,16 @@ import { resetCar } from './car.js';
         wheels.push(w);
       });
 
-      return { group, wheels, redBar, blueBar, strobeLight };
+      return { group, wheels, redBar, blueBar, strobeLight, redBarMat, blueBarMat, redHalo, blueHalo };
     }
 
     function clearPoliceUnits() {
       for (const cop of arcadeState.cops) {
         if (cop.group.parent) cop.group.parent.remove(cop.group);
+        cop.group.traverse((o) => {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material && !o.material.userData.shared) o.material.dispose();
+        });
       }
       arcadeState.cops.length = 0;
     }
@@ -331,7 +449,7 @@ import { resetCar } from './car.js';
     }
 
     function spawnPoliceInterceptor() {
-      const { group, wheels, redBar, blueBar, strobeLight } = createPoliceCarMesh();
+      const { group, wheels, redBar, blueBar, strobeLight, redBarMat, blueBarMat, redHalo, blueHalo } = createPoliceCarMesh();
       scene.add(group);
 
       // Spawn ~65m behind or ahead along player's current heading, clear of buildings
@@ -353,6 +471,13 @@ import { resetCar } from './car.js';
         redBar,
         blueBar,
         strobeLight,
+        redBarMat,
+        blueBarMat,
+        redHalo,
+        blueHalo,
+        strobeClock: Math.random() * 0.8,
+        flashRed: false,
+        flashBlue: false,
         x: spawnPos.x,
         y: 0,
         z: spawnPos.z,
@@ -592,12 +717,8 @@ import { resetCar } from './car.js';
       let minCopDist = 999;
 
       for (const cop of arcadeState.cops) {
-        // Strobe Red & Blue Lightbar
-        cop.strobePhase += dt * 15;
-        const redOn = Math.sin(cop.strobePhase) > 0;
-        cop.redBar.visible = redOn;
-        cop.blueBar.visible = !redOn;
-        cop.strobeLight.color.setHex(redOn ? 0xef4444 : 0x3b82f6);
+        // Strobe Red & Blue Lightbar (double-flash pattern, halos, dash/grille flashers)
+        updatePoliceLights(cop, dt);
 
         // Intercept lead point ahead of player
         const leadDist = THREE.MathUtils.clamp(carState.speed * 0.42, -5, 16);
@@ -915,6 +1036,7 @@ import { resetCar } from './car.js';
 
       // 7. Police Pursuit AI & Heat Bar
       updatePolicePursuit(dt);
+      updatePoliceFlashOverlay(dt);
 
       // 8. Sync Dynamic Top-Center Arcade HUD Cards
       const heatCard = document.getElementById('hud-heat-card');

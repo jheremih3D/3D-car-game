@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { scene, carState, collisionState, cameraState, juiceState, arcadeState, queueArcadeEvent, showToast } from './core.js';
 import { playCollisionSound, playLapChime } from './audio.js';
+import { createRampChevronTexture } from './textures.js';
 
 // =========================================================================
     // 6. COLLISIONS, STUNT RAMPS & JUMP PHYSICS, SPARKS & KNOCKABLE PROPS
@@ -75,10 +76,19 @@ import { playCollisionSound, playLapChime } from './audio.js';
       ]);
       const wedgeGeo = new THREE.BufferGeometry();
       wedgeGeo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+      // UVs: only the sloped deck (first 6 vertices) is textured with chevrons;
+      // every other face samples the dark corner texel.
+      const uvs = new Float32Array(36);
+      uvs.set([0, 0,  1, 0,  1, 1,   0, 0,  1, 1,  0, 1]);
+      wedgeGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       wedgeGeo.computeVertexNormals();
 
       const deckMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
+        color: 0xffffff,
+        map: createRampChevronTexture(accentHex, false),
+        emissive: 0xffffff,
+        emissiveMap: createRampChevronTexture(accentHex, true),
+        emissiveIntensity: 1.1,
         roughness: 0.65,
         metalness: 0.25
       });
@@ -90,7 +100,8 @@ import { playCollisionSound, playLapChime } from './audio.js';
       // Glowing neon side rails & launch lip strip
       const slopeLen = Math.hypot(length, height);
       const slopeAngle = Math.atan2(height, length);
-      const railMat = new THREE.MeshBasicMaterial({ color: accentHex });
+      // slightly over-bright (HDR) so the rails glow when bloom is on
+      const railMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accentHex).multiplyScalar(1.7) });
 
       [-hw + 0.14, hw - 0.14].forEach((rx) => {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, slopeLen), railMat);

@@ -105,4 +105,80 @@ import { renderer } from './core.js';
       return tex;
     }
 
-export { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture };
+    /**
+     * Glowing launch-ramp deck: rows of chevrons pointing up the slope (toward the lip).
+     * emissive=true gives the black-background copy used as an emissive map, so the
+     * chevrons light up like neon and feed the bloom pass.
+     */
+    function createRampChevronTexture(accentHex = 0x38bdf8, emissive = false) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 384;
+      const g = canvas.getContext('2d');
+      const accent = '#' + accentHex.toString(16).padStart(6, '0');
+
+      g.fillStyle = emissive ? '#000000' : '#1e293b';
+      g.fillRect(0, 0, 128, 384);
+
+      g.lineWidth = 15;
+      g.lineJoin = 'miter';
+      g.lineCap = 'butt';
+      g.strokeStyle = accent;
+      for (let i = 0; i < 4; i++) {
+        const y = 64 + i * 84;               // canvas top = ramp lip, so chevrons brighten toward it
+        g.globalAlpha = 1 - i * 0.18;
+        g.beginPath();
+        g.moveTo(20, y + 30);
+        g.lineTo(64, y - 14);
+        g.lineTo(108, y + 30);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+
+      // thin edge lines
+      g.fillStyle = accent;
+      g.fillRect(4, 0, 4, 384);
+      g.fillRect(120, 0, 4, 384);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    /** Soft white radial glow, tinted per-sprite via material.color (used for light halos). */
+    function createGlowSpriteTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const g = canvas.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0.0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.18, 'rgba(255,255,255,0.75)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,0.18)');
+      grad.addColorStop(1.0, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /** "POLICE" door lettering (transparent background). */
+    function createPoliceDecalTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const g = canvas.getContext('2d');
+      g.font = '900 italic 46px Arial, Helvetica, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#0b1b3a';
+      g.fillText('POLICE', 128, 34);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+export { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture, createRampChevronTexture, createGlowSpriteTexture, createPoliceDecalTexture };

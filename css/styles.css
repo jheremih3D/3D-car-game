@@ -121,3 +121,324 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
       cursor: pointer;
     }
+
+    /* ===================================================================
+       SPEED LINES (opacity + jitter set from updateHUD)
+       =================================================================== */
+    #speed-lines {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      mix-blend-mode: screen;
+      background:
+        repeating-conic-gradient(from 0deg at 50% 52%,
+          transparent 0deg 2.1deg, rgba(190, 235, 255, 0.55) 2.1deg 2.5deg, transparent 2.5deg 5deg),
+        repeating-conic-gradient(from 1deg at 50% 52%,
+          transparent 0deg 3.6deg, rgba(255, 255, 255, 0.4) 3.6deg 3.9deg, transparent 3.9deg 8deg);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 52%, transparent 36%, #000 90%);
+              mask-image: radial-gradient(ellipse at 50% 52%, transparent 36%, #000 90%);
+      will-change: opacity, transform;
+    }
+
+    /* ===================================================================
+       ROUND SPEEDOMETER
+       =================================================================== */
+    .speedo { position: relative; width: 8.4rem; height: 8.4rem; flex: none; }
+    @media (max-width: 640px) { .speedo { width: 7rem; height: 7rem; } }
+    .speedo-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .gauge-face { fill: rgba(6, 10, 24, 0.55); stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
+    .gauge-track { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 7; stroke-linecap: round; }
+    .gauge-arc {
+      fill: none;
+      stroke-width: 7;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 4px rgba(167, 139, 250, 0.85));
+    }
+    .gauge-tick { stroke: rgba(226, 232, 240, 0.5); stroke-width: 1; }
+    .gauge-tick.major { stroke: rgba(248, 250, 252, 0.85); stroke-width: 1.8; }
+    .gauge-tick.red { stroke: #fb7185; }
+    .gauge-label { font: 700 7px 'Inter', sans-serif; fill: rgba(203, 213, 225, 0.85); }
+    .gauge-label.red { fill: #fb7185; }
+    .gauge-needle {
+      stroke: #f43f5e;
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 3px rgba(244, 63, 94, 0.9));
+    }
+    .gauge-hub { fill: #0f172a; stroke: #f43f5e; stroke-width: 2; }
+    .speedo-readout {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 60%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .speedo-number {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+    }
+    .speedo-unit { margin-top: 3px; font-size: 0.55rem; font-weight: 700; letter-spacing: 0.18em; color: #94a3b8; }
+
+    /* ===================================================================
+       TITLE SCREEN
+       =================================================================== */
+    #start-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 40%, rgba(251, 146, 60, 0.28), transparent 58%),
+        linear-gradient(180deg, rgba(30, 14, 70, 0.55), rgba(8, 6, 24, 0.9) 72%);
+      -webkit-backdrop-filter: blur(5px);
+              backdrop-filter: blur(5px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    #start-menu.menu-hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
+    .menu-sun {
+      position: absolute;
+      top: 5%;
+      left: 50%;
+      width: min(46vmin, 400px);
+      aspect-ratio: 1;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: linear-gradient(180deg, #fde047 0%, #fb923c 45%, #ec4899 100%);
+      opacity: 0.8;
+      box-shadow: 0 0 90px 20px rgba(251, 146, 60, 0.35);
+      -webkit-mask-image: linear-gradient(#000 0 54%, transparent 54% 58%, #000 58% 69%, transparent 69% 74%, #000 74% 83%, transparent 83% 89%, #000 89%);
+              mask-image: linear-gradient(#000 0 54%, transparent 54% 58%, #000 58% 69%, transparent 69% 74%, #000 74% 83%, transparent 83% 89%, #000 89%);
+    }
+
+    .menu-grid {
+      position: absolute;
+      left: -25%;
+      right: -25%;
+      bottom: 0;
+      height: 42%;
+      transform: perspective(380px) rotateX(58deg);
+      transform-origin: 50% 100%;
+      background:
+        repeating-linear-gradient(90deg, rgba(236, 72, 153, 0.55) 0 2px, transparent 2px 70px),
+        repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.5) 0 2px, transparent 2px 70px);
+      -webkit-mask-image: linear-gradient(transparent, #000 70%);
+              mask-image: linear-gradient(transparent, #000 70%);
+      animation: menuGridMove 1.6s linear infinite;
+    }
+    @keyframes menuGridMove { to { background-position: 0 70px, 0 70px; } }
+
+    .menu-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 1.5rem;
+      max-width: 52rem;
+    }
+    .menu-kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: #67e8f9;
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.7);
+    }
+    .menu-title {
+      margin: 0;
+      font-size: clamp(4.2rem, 15vw, 9.5rem);
+      font-weight: 800;
+      font-style: italic;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      transform: skewX(-6deg);
+      background: linear-gradient(180deg, #ffffff 0%, #dbeafe 42%, #64748b 50%, #e2e8f0 68%, #ffffff 100%);
+      -webkit-background-clip: text;
+              background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 20px rgba(34, 211, 238, 0.5)) drop-shadow(0 5px 0 rgba(236, 72, 153, 0.65));
+    }
+    .menu-sub {
+      margin-bottom: 1.6rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+    .menu-play {
+      padding: 0.95rem 3.4rem;
+      font-family: inherit;
+      font-size: 1.6rem;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: 0.08em;
+      color: #fff;
+      background: #070b1e;
+      border: 3px solid #22d3ee;
+      border-radius: 14px;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.85), 0 0 28px rgba(34, 211, 238, 0.65), inset 0 0 18px rgba(34, 211, 238, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      animation: menuPulse 1.9s ease-in-out infinite;
+    }
+    .menu-play:hover, .menu-play:focus-visible { transform: scale(1.06); outline: none; }
+    .menu-play:active { transform: scale(0.97); }
+    @keyframes menuPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.85), 0 0 22px rgba(34, 211, 238, 0.5), inset 0 0 14px rgba(34, 211, 238, 0.2); }
+      50%      { box-shadow: 0 0 0 3px rgba(244, 63, 94, 1),    0 0 42px rgba(34, 211, 238, 0.95), inset 0 0 24px rgba(34, 211, 238, 0.4); }
+    }
+    .menu-hint { margin-top: 0.7rem; font-size: 0.78rem; color: #94a3b8; }
+    .menu-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem; margin-top: 1.8rem; }
+    .menu-chip {
+      padding: 0.4rem 0.95rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-style: italic;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #f1f5f9;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 999px;
+    }
+    .menu-chip b { color: #facc15; }
+    .menu-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.4rem 1.2rem;
+      margin-top: 1.4rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    .menu-controls .kbd-key { margin-right: 0.15rem; }
+    @media (max-height: 560px) {
+      .menu-sub { margin-bottom: 0.8rem; }
+      .menu-chips, .menu-controls { margin-top: 0.8rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .menu-grid, .menu-play { animation: none; }
+    }
+
+    /* ===================================================================
+       HUD LAYOUT FIX: tall side panels must never push the bottom row
+       (radar + speedometer) off-screen. They scroll inside instead.
+       =================================================================== */
+    #left-drawer,
+    #right-drawer {
+      max-height: calc(100vh - 20rem) !important;
+      max-height: calc(100dvh - 20rem) !important;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    @media (max-width: 640px) {
+      #left-drawer,
+      #right-drawer {
+        max-height: calc(100vh - 25rem) !important;
+        max-height: calc(100dvh - 25rem) !important;
+      }
+    }
+
+    /* ===================================================================
+       POLICE FLASH: red/blue edge glow synced to the nearest cruiser
+       =================================================================== */
+    #police-flash {
+      --pf-r: 0;
+      --pf-b: 0;
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background:
+        radial-gradient(ellipse 70% 120% at 0% 50%, rgba(255, 40, 40, calc(var(--pf-r) * 0.55)), transparent 62%),
+        radial-gradient(ellipse 70% 120% at 100% 50%, rgba(50, 110, 255, calc(var(--pf-b) * 0.6)), transparent 62%),
+        linear-gradient(180deg, rgba(255, 40, 40, calc(var(--pf-r) * 0.12)), transparent 30%),
+        linear-gradient(0deg, rgba(50, 110, 255, calc(var(--pf-b) * 0.14)), transparent 30%);
+    }
+
+    /* ===================================================================
+       CREATOR CREDIT (title screen)
+       =================================================================== */
+    .menu-credit {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 2.2rem 0 1.4rem;
+      background: linear-gradient(0deg, rgba(5, 6, 20, 0.92) 30%, rgba(5, 6, 20, 0) 100%);
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.1rem;
+      pointer-events: none;
+    }
+    .credit-line {
+      width: min(16vw, 150px);
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #22d3ee, #ec4899);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
+      transform: scaleX(0);
+      animation: creditLine 0.9s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+    .credit-line:last-child { transform-origin: left; background: linear-gradient(270deg, transparent, #22d3ee, #ec4899); }
+    .credit-line:first-child { transform-origin: right; }
+    .credit-text { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+    .credit-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      opacity: 0;
+      animation: creditFade 0.8s 0.4s ease forwards;
+    }
+    .credit-name {
+      display: flex;
+      font-size: clamp(1.5rem, 4.4vw, 2.3rem);
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: 0.16em;
+      line-height: 1;
+    }
+    .credit-name span {
+      display: inline-block;
+      opacity: 0;
+      color: hsl(calc(var(--i) * 24 + 175) 92% 66%);
+      text-shadow: 0 0 14px hsla(calc(var(--i) * 24 + 175), 95%, 60%, 0.75), 0 2px 0 rgba(0, 0, 0, 0.5);
+      animation:
+        creditLetterIn 0.7s calc(0.7s + var(--i) * 0.09s) cubic-bezier(0.2, 0.9, 0.25, 1.2) forwards,
+        creditWave 3.2s calc(2.4s + var(--i) * 0.12s) ease-in-out infinite;
+    }
+    @keyframes creditLetterIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.6); filter: blur(7px); }
+      to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes creditWave {
+      0%, 30%, 100% { color: hsl(calc(var(--i) * 24 + 175) 92% 66%); transform: translateY(0); }
+      12% { color: #ffffff; transform: translateY(-4px); text-shadow: 0 0 22px rgba(255, 255, 255, 0.95), 0 0 36px rgba(34, 211, 238, 0.8); }
+    }
+    @keyframes creditLine { to { transform: scaleX(1); } }
+    @keyframes creditFade { to { opacity: 1; } }
+    @media (max-height: 640px) { .menu-credit { padding: 1.2rem 0 0.6rem; } .credit-label { font-size: 0.6rem; } }
+    @media (prefers-reduced-motion: reduce) {
+      .credit-line { animation: none; transform: scaleX(1); }
+      .credit-label, .credit-name span { animation: none; opacity: 1; }
+    }

@@ -10,10 +10,15 @@ import { switchEnvironment, loadCustomWorldModel, initLocalWorldGlbPicker } from
 import { buildCar, loadCustomCarModel, initLocalCarGlbPicker, updateCarPhysics } from './car.js';
 import { initOrbitControls, syncCameraPillsUI, updateCamera } from './camera.js';
 import { initInput, updateHUD } from './input.js';
+import { initSky, updateSky } from './sky.js';
+import { initPostFX, renderFrame } from './postfx.js';
+import { initMenu } from './menu.js';
 
 // =========================================================================
     // 11. INITIALIZATION & MAIN GAME LOOP
     // =========================================================================
+    initSky();
+    initPostFX();
     buildCar();
     initEffects();
     initArcade();
@@ -26,6 +31,7 @@ import { initInput, updateHUD } from './input.js';
     loadCustomCarModel();
     loadCustomWorldModel();
     syncCameraPillsUI();
+    initMenu();
 
     const clock = new THREE.Clock();
 
@@ -41,11 +47,12 @@ import { initInput, updateHUD } from './input.js';
       updateDynamicProps(dt);
       updateSparks(dt);
       updateCamera(dt);
+      updateSky();
       updateAudio(dt);
       updateMinimap();
       updateHUD(dt);
 
-      renderer.render(scene, camera);
+      renderFrame();
     }
 
     if (document.readyState === 'complete') {

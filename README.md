@@ -3,6 +3,8 @@
 ## Folder Structure
 - `index.html` — Clean entry HTML + HUD overlay
 - `css/styles.css` — Glassmorphic HUD & touch controls stylesheet
+- `css/tailwind.css` — Precompiled Tailwind utilities (generated; do not edit by hand)
+- `src/tailwind-input.css`, `tailwind.config.js`, `package.json` — Tailwind build setup
 - `models/my_car.glb` — Drop your custom `.glb` car model here (auto-scaled to 4.4m!)
 - `js/main.js` — Game initialization & `requestAnimationFrame` loop
 - `js/config.js` — Car, Nitro, Camera & `.glb` tuning constants
@@ -20,5 +22,27 @@
 - `js/input.js` — Keyboard, live handling/scale sliders, mobile touch & HUD updater
 
 ## Running Locally or on GitHub Pages
+> **Note:** This game uses ES modules, so opening `index.html` by double-clicking (a `file://` URL) will NOT work. Serve it over HTTP as shown below.
+
 1. **GitHub Pages:** Upload all files to a GitHub repository and enable GitHub Pages.
 2. **Local Server:** Run `python -m http.server 8000` or `npx serve .` and open `http://localhost:8000`.
+
+## Changing Tailwind classes (optional build step)
+The game ships with `css/tailwind.css` already compiled, so you do **not** need Node to run it.
+If you add or change Tailwind classes in `index.html` or `js/*.js`, regenerate the CSS:
+
+```bash
+npm install
+npm run build:css
+```
+
+## Visual upgrades (v2)
+- **Gradient sky dome** with glowing sun/moon and night stars (`js/sky.js`); colours are set per time-of-day preset in `js/world.js`.
+- **Neon glow (bloom)** post-processing (`js/postfx.js`). Toggle with **O** or the *Glow FX* button; the choice is remembered. It loads lazily and falls back to normal rendering if unavailable. Off by default on touch devices.
+- **Round speedometer**, **speed lines** (stronger under Nitro), **drift sparks**, and **glowing chevron stunt ramps**.
+- **Title screen** with PLAY NOW (`js/menu.js`). Change the game title in the `#start-menu` block of `index.html`.
+- Tall side panels now scroll internally so the radar and speedometer never get pushed off-screen.
+
+New key: **O** toggles Glow FX.
+- **Police upgrade:** cruisers now have a double-flash red/blue lightbar, glowing halos, dash/grille/rear flashers, "POLICE" door lettering, and a red/blue screen-edge pulse when one is close (`js/arcade.js`).
+- **Creator credit:** animated "Created by JHEREMIH" on the title screen. To change the name, edit the `.menu-credit` block in `index.html` (one `<span style="--i:N">` per letter).

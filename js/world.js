@@ -8,6 +8,8 @@ import { clearTraffic, spawnEnvironmentTraffic } from './ai.js';
 import { resetArcadeForMapSwitch } from './arcade.js';
 import { clearSkidMarks } from './effects.js';
 import { resetCar } from './car.js';
+import { applySkyPreset } from './sky.js';
+import { applyBloomPreset } from './postfx.js';
 
 // =========================================================================
     // 7. MULTI-ENVIRONMENT BUILDER, CURBS, GRANDSTANDS & TIME-OF-DAY LIGHTING
@@ -16,7 +18,9 @@ import { resetCar } from './car.js';
       {
         id: 'day',
         label: 'Daylight',
-        skyHex: 0x87b8de,
+        skyHex: 0xa9cfe9,
+        sky: { top: 0x2f78c4, mid: 0x74b4e6, sunColor: 0xfff1c4, sunSize: 0.99965, sunDisc: 1.0, sunGlow: 0.32, stars: 0.0 },
+        bloom: { strength: 0.22, radius: 0.5, threshold: 0.92 },
         fogNear: 95,
         fogFar: 380,
         hemiSky: 0xdbeafe,
@@ -32,7 +36,9 @@ import { resetCar } from './car.js';
       {
         id: 'sunset',
         label: 'Golden Sunset',
-        skyHex: 0xc26d53,
+        skyHex: 0xf08a4b,
+        sky: { top: 0x2a1a63, mid: 0xc2457a, sunColor: 0xffb04a, sunSize: 0.9991, sunDisc: 1.0, sunGlow: 0.85, stars: 0.0 },
+        bloom: { strength: 0.42, radius: 0.6, threshold: 0.86 },
         fogNear: 75,
         fogFar: 330,
         hemiSky: 0xfdba74,
@@ -40,7 +46,7 @@ import { resetCar } from './car.js';
         hemiIntensity: 0.80,
         sunHex: 0xfb923c,
         sunIntensity: 1.48,
-        sunOffset: [78, 22, 42],
+        sunOffset: [50, 20, 80],
         envIntensity: 0.55,
         exposure: 1.06,
         headlightsOn: true
@@ -48,7 +54,9 @@ import { resetCar } from './car.js';
       {
         id: 'night',
         label: 'Midnight Night',
-        skyHex: 0x0b1021,
+        skyHex: 0x161240,
+        sky: { top: 0x04061a, mid: 0x15174a, sunColor: 0xcfe0ff, sunSize: 0.99985, sunDisc: 0.9, sunGlow: 0.16, stars: 1.0 },
+        bloom: { strength: 0.62, radius: 0.6, threshold: 0.5 },
         fogNear: 55,
         fogFar: 265,
         hemiSky: 0x3b82f6,
@@ -83,6 +91,8 @@ import { resetCar } from './car.js';
 
       scene.background = new THREE.Color(preset.skyHex);
       scene.fog = new THREE.Fog(preset.skyHex, preset.fogNear, preset.fogFar);
+      applySkyPreset(preset);
+      applyBloomPreset(preset);
 
       hemiLight.color.setHex(preset.hemiSky);
       hemiLight.groundColor.setHex(preset.hemiGround);

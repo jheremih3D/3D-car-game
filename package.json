@@ -1,0 +1,13 @@
+{
+  "name": "3d-car-game-modular",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Three.js 3D car game (modular ES modules)",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i src/tailwind-input.css -o css/tailwind.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i src/tailwind-input.css -o css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

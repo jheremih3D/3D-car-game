@@ -95,6 +95,69 @@ import { ENVIRONMENTS } from './world.js';
       });
     }
 
+    // ---- Drift sparks: hot orange streaks thrown off the rear wheels ----
+    const driftSparkPool = [];
+    let driftSparkCursor = 0;
+    let driftSparkAccum = 0;
+    const _sparkWheel = new THREE.Vector3();
+
+    function spawnDriftSparks() {
+      if (driftSparkPool.length === 0) {
+        const geo = new THREE.BoxGeometry(0.05, 0.05, 0.3);
+        for (let i = 0; i < 40; i++) {
+          // values above 1.0 = HDR, so the sparks bloom when Glow FX is on
+          const color = new THREE.Color(i % 3 === 0 ? 0xfacc15 : 0xfb923c).multiplyScalar(2.6);
+          const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
+          mesh.visible = false;
+          scene.add(mesh);
+          driftSparkPool.push({ mesh, vel: new THREE.Vector3(), life: 0, maxLife: 0.3 });
+        }
+      }
+
+      carState.group.updateMatrixWorld();
+      const fx = Math.sin(carState.heading);
+      const fz = Math.cos(carState.heading);
+
+      for (const side of [0.88, -0.88]) {
+        _sparkWheel.set(side, 0.12, -1.32).applyMatrix4(carState.group.matrixWorld);
+        for (let k = 0; k < 2; k++) {
+          const p = driftSparkPool[driftSparkCursor];
+          driftSparkCursor = (driftSparkCursor + 1) % driftSparkPool.length;
+          p.mesh.position.copy(_sparkWheel);
+          p.mesh.rotation.y = carState.heading;
+          p.mesh.scale.setScalar(1);
+          p.mesh.visible = true;
+          const back = 2.5 + Math.random() * 4.5;
+          const out = (Math.random() - 0.5) * 5 + Math.sign(side) * 1.2;
+          p.vel.set(
+            -fx * back + fz * out,
+            1.2 + Math.random() * 3.2,
+            -fz * back - fx * out
+          );
+          p.life = 0;
+          p.maxLife = 0.22 + Math.random() * 0.26;
+        }
+      }
+    }
+
+    function updateDriftSparks(dt) {
+      for (const p of driftSparkPool) {
+        if (!p.mesh.visible) continue;
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          p.mesh.visible = false;
+          continue;
+        }
+        p.vel.y -= 14 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        if (p.mesh.position.y < 0.02) {
+          p.mesh.position.y = 0.02;
+          p.vel.y = Math.abs(p.vel.y) * 0.3;
+        }
+        p.mesh.scale.setScalar(1 - p.life / p.maxLife);
+      }
+    }
+
     function spawnDriftSmoke() {
       [_rearLeftWorld, _rearRightWorld].forEach((pos) => {
         const p = smokePool[smokeCursor];
@@ -218,7 +281,17 @@ import { ENVIRONMENTS } from './world.js';
           smokeSpawnAccum = 0;
           spawnDriftSmoke();
         }
+
+        if (Math.abs(carState.speed) > 9 && !carState.isAirborne) {
+          driftSparkAccum += dt;
+          if (driftSparkAccum >= 0.04) {
+            driftSparkAccum = 0;
+            spawnDriftSparks();
+          }
+        }
       }
+
+      updateDriftSparks(dt);
 
       // Animate active smoke particles
       for (const p of smokePool) {
