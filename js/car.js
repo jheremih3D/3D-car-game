@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js';
-import { scene, sunLight, handlingState, modelFitState, input, carState, lightingState, juiceState, arcadeState, showToast, resolveModelUrl, computeMeshBoundingBox } from './core.js';
-import { evaluateCarRampAndGround, resetDynamicProps, resolveCarCollisions } from './collisions.js';
-import { resetLapTimer } from './effects.js';
-import { snapCameraImmediately } from './camera.js';
+import { CONFIG } from './config.js?v=5';
+import { scene, sunLight, handlingState, modelFitState, input, carState, lightingState, juiceState, arcadeState, showToast, resolveModelUrl, computeMeshBoundingBox } from './core.js?v=5';
+import { evaluateCarRampAndGround, resetDynamicProps, resolveCarCollisions } from './collisions.js?v=5';
+import { resetLapTimer } from './effects.js?v=5';
+import { snapCameraImmediately } from './camera.js?v=5';
 
 // =========================================================================
     // 8. CAR BUILDER, AUTO-NORMALIZED .GLB LOADER & ARCADE PHYSICS
@@ -212,7 +212,11 @@ import { snapCameraImmediately } from './camera.js';
       }
     };
 
-    function setCarClass(classKey) {
+    function getCarClassSpec(classKey) {
+      return CAR_CLASSES[classKey] || null;
+    }
+
+    function setCarClass(classKey, quiet = false) {
       const spec = CAR_CLASSES[classKey];
       if (!spec) return;
 
@@ -242,13 +246,19 @@ import { snapCameraImmediately } from './camera.js';
         btn.classList.toggle('active', btn.getAttribute('data-car-class') === classKey);
       });
 
-      showToast(`Car Class: ${spec.label}`);
+      if (!quiet) showToast(`Car Class: ${spec.label}`);
     }
 
     function setCarPaintColor(hexCss) {
       if (carState.bodyPaintMat) {
         carState.bodyPaintMat.color.set(hexCss);
       }
+      carState.paintHex = hexCss;
+      if (carState.catalogBodyMats) {
+        carState.catalogBodyMats.forEach((m) => m.color.set(hexCss));
+      }
+      // lets the AI cars pick colours that differ from the player's
+      window.dispatchEvent(new CustomEvent('car-paint-changed', { detail: hexCss }));
       document.querySelectorAll('.car-paint-swatch').forEach((btn) => {
         const isSelected = btn.getAttribute('data-paint') === hexCss;
         btn.classList.toggle('border-2', isSelected);
@@ -298,7 +308,9 @@ import { snapCameraImmediately } from './camera.js';
         carState.group.updateMatrixWorld(true);
 
         // Fit 3-sphere collider & cockpit camera height proportionally
-        const halfW = THREE.MathUtils.clamp(size.x * 0.48, 0.65, 2.2);
+        const halfW = modelFitState.colliderHalfWidth
+          ? modelFitState.colliderHalfWidth * userMult
+          : THREE.MathUtils.clamp(size.x * 0.48, 0.65, 2.2);
         const halfL = THREE.MathUtils.clamp(size.z * 0.5, 1.4, 4.2);
         carState.colliderRadius = halfW;
         const sphereSpan = Math.max(0.45, halfL - halfW * 0.82);
@@ -330,6 +342,10 @@ import { snapCameraImmediately } from './camera.js';
         carState.visualMeshRoot.remove(modelFitState.customModelRoot);
         modelFitState.customModelRoot = null;
       }
+      // this older loader path has no wheel/paint rigging
+      modelFitState.colliderHalfWidth = undefined;
+      carState.catalogWheels = [];
+      carState.catalogBodyMats = [];
 
       gltfScene.traverse((child) => {
         if (child.isMesh) {
@@ -371,6 +387,41 @@ import { snapCameraImmediately } from './camera.js';
 
       refreshActiveCarModelTransform();
       showToast(`Loaded ${labelName} (Auto-fit to ${CONFIG.model.targetCarLength}m)`);
+    }
+
+    /**
+     * Installs a car prepared by carlib.js (garage choice): grounded, +Z forward,
+     * already scaled to its real length, wheels rigged for spin + steering.
+     */
+    function applyPreparedCar(inst, label = 'Car') {
+      if (carState.placeholderCar) carState.placeholderCar.visible = false;
+      if (modelFitState.customModelRoot) {
+        carState.visualMeshRoot.remove(modelFitState.customModelRoot);
+      }
+      const wrapper = new THREE.Group();
+      wrapper.add(inst.root);
+      modelFitState.customModelRoot = wrapper;
+      modelFitState.baseAutoScale = 1.0;
+      modelFitState.yawOffsetSteps = 0;
+      modelFitState.colliderHalfWidth = inst.halfWidth;
+      carState.visualMeshRoot.add(wrapper);
+      carState.catalogWheels = inst.wheels;
+      carState.catalogWheelRadius = inst.wheelRadius;
+      carState.catalogBodyMats = inst.bodyMats;
+      refreshActiveCarModelTransform();
+    }
+
+    /** Spins the wheels with speed and turns the front pair with the steering. */
+    function updateCarWheelVisuals(dt) {
+      const wheels = carState.catalogWheels;
+      if (!wheels || wheels.length === 0) return;
+      const r = Math.max(0.2, (carState.catalogWheelRadius || 0.33) * (modelFitState.userScalePercent / 100));
+      const spin = (carState.speed * dt) / r;
+      const steer = THREE.MathUtils.clamp(carState.steerAngle || 0, -0.5, 0.5);
+      for (const w of wheels) {
+        w.spin.rotation.x += spin;
+        if (w.isFront) w.steer.rotation.y = steer;
+      }
     }
 
     function loadCustomCarModel() {
@@ -604,4 +655,4 @@ import { snapCameraImmediately } from './camera.js';
       sunLight.target.position.copy(carState.group.position);
     }
 
-export { buildCar, setCarClass, setCarPaintColor, refreshActiveCarModelTransform, applyLoadedCarModel, loadCustomCarModel, initLocalCarGlbPicker, resetCar, updateCarPhysics };
+export { buildCar, setCarClass, getCarClassSpec, setCarPaintColor, refreshActiveCarModelTransform, applyLoadedCarModel, applyPreparedCar, updateCarWheelVisuals, loadCustomCarModel, initLocalCarGlbPicker, resetCar, updateCarPhysics };

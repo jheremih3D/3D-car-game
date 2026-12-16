@@ -46,3 +46,30 @@ npm run build:css
 New key: **O** toggles Glow FX.
 - **Police upgrade:** cruisers now have a double-flash red/blue lightbar, glowing halos, dash/grille/rear flashers, "POLICE" door lettering, and a red/blue screen-edge pulse when one is close (`js/arcade.js`).
 - **Creator credit:** animated "Created by JHEREMIH" on the title screen. To change the name, edit the `.menu-credit` block in `index.html` (one `<span style="--i:N">` per letter).
+
+## Garage & car library (v3)
+- After **PLAY NOW** players land in the **garage**: browse cars with the arrows / chips, pick a paint colour (or any custom colour), and press **DRIVE**. The last choice is remembered. Players can also open it any time from *Tune & Shop -> Change Car*.
+- **+ Add your own .glb** lets a player drive their own model (auto-sized, wheels spin if they are separate parts named like `Wheel_*`, paintable if the body material is named `Body`/`Paint`).
+- **AI traffic** now uses these same models, always in a different model and colour from the player's car.
+- Cars live in `models/cars/` (compressed, about 0.5 MB each). To add one: drop the `.glb` in that folder and add **one line** to `CAR_CATALOG` in `js/carlib.js` (name, file, real length in metres, handling class).
+- Wheel parts are detected by name (`Wheel_A_Wheel_0`, ...). Body paint uses materials named `Body*`.
+- **Only add cars you have the rights to use.** Check each model's licence (and credit the author where required, e.g. CC-BY).
+
+## Populated worlds (v4)
+- **Proving Circuit** now has a grass meadow, round trees and pines (solid near the track), bushes, rocks, flower patches, distant hills and a cheering crowd in both grandstands.
+- **Neon City** has street trees along the avenues and a hilly skyline.
+- **Sky:** drifting procedural clouds that take on each time of day (white by day, pink/orange at sunset, dim at night).
+- **Traffic:** 7 AI cars on the circuit, 6 in the city (all using the garage car models).
+- Everything is instanced (few draw calls). In `js/scenery.js`, change `DENSITY` (1 = full, 0.5 = half) for a lighter world; phones use 0.55 automatically.
+
+## Updating the live site (avoid stale cached files)
+The title screen shows a small **build N** tag (bottom right). Before each upload run:
+```
+python bump-build.py
+```
+It raises the number everywhere so browsers and GitHub Pages load the new files. After uploading, if the tag still shows the old number, press **Ctrl+F5** (or open the link in a private window).
+
+## Fixes in build 5
+- Ramps are now solid (their sloped top and sides were see-through because of reversed triangle winding), with a closed underside.
+- The game now starts in the **third-person chase camera** (outside and above the car). Press **1-6** or **C** to switch views.
+

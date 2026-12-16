@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { carState, aiState, cameraState, showToast } from './core.js';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js';
-import { playCollisionSound } from './audio.js';
+import { carState, aiState, cameraState, showToast } from './core.js?v=5';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=5';
+import { playCollisionSound } from './audio.js?v=5';
+import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=5';
 
 // =========================================================================
     // 6B. AUTONOMOUS AI RIVAL RACERS & NEON CITY TRAFFIC CARS
@@ -105,6 +106,50 @@ import { playCollisionSound } from './audio.js';
                 [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
                 [45, -182]
               ]
+            },
+            {
+              colorHex: 0xe11d48,
+              colorCss: '#fb7185',
+              speed: 23.0,
+              startIdx: 0,
+              waypoints: [
+                [4.2, -140], [4.2, 168], [45, 182],
+                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [45, -182]
+              ]
+            },
+            {
+              colorHex: 0xa855f7,
+              colorCss: '#c084fc',
+              speed: 25.5,
+              startIdx: 3,
+              waypoints: [
+                [4.2, -140], [4.2, 168], [45, 182],
+                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [45, -182]
+              ]
+            },
+            {
+              colorHex: 0xf8fafc,
+              colorCss: '#f1f5f9',
+              speed: 21.0,
+              startIdx: 5,
+              waypoints: [
+                [4.2, -140], [4.2, 168], [45, 182],
+                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [45, -182]
+              ]
+            },
+            {
+              colorHex: 0x14b8a6,
+              colorCss: '#2dd4bf',
+              speed: 24.0,
+              startIdx: 8,
+              waypoints: [
+                [4.2, -140], [4.2, 168], [45, 182],
+                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [45, -182]
+              ]
             }
           ]
         : [
@@ -133,6 +178,33 @@ import { playCollisionSound } from './audio.js';
               startIdx: 1,
               waypoints: [
                 [80, -80], [80, 160], [-80, 160], [-80, -80]
+              ]
+            },
+            {
+              colorHex: 0xfacc15,
+              colorCss: '#fde047',
+              speed: 20.5,
+              startIdx: 0,
+              waypoints: [
+                [84.5, -100], [84.5, 200], [75.5, 200], [75.5, -100]
+              ]
+            },
+            {
+              colorHex: 0x34d399,
+              colorCss: '#6ee7b7',
+              speed: 17.0,
+              startIdx: 2,
+              waypoints: [
+                [-75.5, 60], [-75.5, 160], [-4.5, 160], [-4.5, 60]
+              ]
+            },
+            {
+              colorHex: 0xf97316,
+              colorCss: '#fdba74',
+              speed: 19.0,
+              startIdx: 1,
+              waypoints: [
+                [4.5, 60], [4.5, 160], [75.5, 160], [75.5, 60]
               ]
             }
           ];
@@ -166,7 +238,44 @@ import { playCollisionSound } from './audio.js';
           colorCss: cfg.colorCss
         });
       }
+      refreshTrafficModels();
     }
+
+    // ---- Swap the plain box cars for the real .glb models (different model + colour from the player's) ----
+    function refreshTrafficModels() {
+      const cars = aiState.cars;
+      if (cars.length === 0) return;
+      const models = pickAiModels(cars.length, carState.catalogId);
+      const colours = pickAiColors(cars.length, carState.paintHex);
+      cars.forEach((ai, i) => {
+        if (ai.isGlb) return;
+        if (!isModelReady(models[i])) return;
+        const inst = instantiateCatalogCar(models[i], colours[i]);
+        if (!inst) return;
+        while (ai.group.children.length) ai.group.remove(ai.group.children[0]);
+        ai.group.add(inst.root);
+        ai.wheels = inst.wheels.map((w) => w.spin);
+        ai.wheelRadius = inst.wheelRadius;
+        ai.radius = THREE.MathUtils.clamp(inst.length * 0.33, 1.2, 1.8);
+        ai.inst = inst;
+        ai.isGlb = true;
+        ai.colorCss = colours[i];
+      });
+    }
+
+    /** Re-picks AI colours so none match the player's current paint. */
+    function recolorTraffic(playerHex) {
+      const glbCars = aiState.cars.filter((a) => a.isGlb && a.inst);
+      if (glbCars.length === 0) return;
+      const colours = pickAiColors(glbCars.length, playerHex || carState.paintHex);
+      glbCars.forEach((ai, i) => {
+        paintInstance(ai.inst, colours[i]);
+        ai.colorCss = colours[i];
+      });
+    }
+
+    window.addEventListener('car-paint-changed', (e) => recolorTraffic(e.detail));
+    onModelReady(() => refreshTrafficModels());
 
     function toggleTraffic() {
       aiState.enabled = !aiState.enabled;
@@ -235,7 +344,7 @@ import { playCollisionSound } from './audio.js';
         ai.group.rotation.x = rampSample.onRamp ? -rampSample.slopeAngle : 0;
 
         for (const w of ai.wheels) {
-          w.rotation.x += (ai.speed * dt) / 0.36;
+          w.rotation.x += (ai.speed * dt) / (ai.wheelRadius || 0.36);
         }
 
         // Player-to-AI Car Collision
@@ -270,4 +379,4 @@ import { playCollisionSound } from './audio.js';
       }
     }
 
-export { spawnEnvironmentTraffic, clearTraffic, toggleTraffic, updateTraffic };
+export { spawnEnvironmentTraffic, clearTraffic, toggleTraffic, updateTraffic, refreshTrafficModels, recolorTraffic };

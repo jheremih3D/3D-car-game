@@ -1,12 +1,28 @@
-import { unlockAudio } from './audio.js';
+import { unlockAudio } from './audio.js?v=5';
+import { input } from './core.js?v=5';
+import { openGarage } from './garage.js?v=5';
 
 // =========================================================================
-// TITLE SCREEN: "PLAY NOW" gate (also satisfies browser audio-autoplay rules)
+// TITLE SCREEN -> GARAGE -> GAME.
+// "PLAY NOW" opens the car-selection garage; the game accepts driving input
+// only after a car has been chosen (and never while the garage is open).
 // =========================================================================
-const menuState = { started: false };
+const menuState = { started: false, blocked: false, titleDone: false };
 
 function isGameStarted() {
-  return menuState.started;
+  return menuState.started && !menuState.blocked;
+}
+
+function markStarted() {
+  menuState.started = true;
+}
+
+/** Blocks driving input (garage open) and releases any held keys so the car doesn't run away. */
+function setInputBlocked(blocked) {
+  menuState.blocked = blocked;
+  if (blocked) {
+    Object.keys(input).forEach((k) => { input[k] = false; });
+  }
 }
 
 function initMenu() {
@@ -16,27 +32,33 @@ function initMenu() {
   // If the title screen markup is missing, never block the game.
   if (!overlay || !playBtn) {
     menuState.started = true;
+    menuState.titleDone = true;
     return;
   }
 
-  const startGame = () => {
-    if (menuState.started) return;
-    menuState.started = true;
+  const leaveTitle = () => {
+    if (menuState.titleDone) return;
+    menuState.titleDone = true;
     unlockAudio();
     overlay.classList.add('menu-hide');
     setTimeout(() => overlay.remove(), 700);
-    window.focus();
+    openGarage({ firstTime: true });
   };
 
-  playBtn.addEventListener('click', startGame);
+  playBtn.addEventListener('click', leaveTitle);
   window.addEventListener('keydown', (e) => {
-    if (!menuState.started && (e.code === 'Enter' || e.code === 'Space')) {
+    if (!menuState.titleDone && (e.code === 'Enter' || e.code === 'Space')) {
       e.preventDefault();
-      startGame();
+      leaveTitle();
     }
   });
 
   playBtn.focus({ preventScroll: true });
 }
 
-export { initMenu, isGameStarted };
+/** True while the garage is open: the game pauses its own rendering to save GPU. */
+function isInputBlocked() {
+  return menuState.blocked;
+}
+
+export { initMenu, isGameStarted, isInputBlocked, markStarted, setInputBlocked };

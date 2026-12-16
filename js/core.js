@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=5';
 
 // =========================================================================
     // 2. SHARED GAME STATE, SCENE, RENDERER & HELPERS
@@ -106,7 +106,7 @@ import { CONFIG } from './config.js';
     };
 
     const cameraState = {
-      currentIndex: 0,
+      currentIndex: 2,          // 2 = Chase Close (3rd person, behind and above the car)
       transitionAlpha: 1.0,
       shakeIntensity: 0,
       dynamicFov: 68

@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js';
-import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js';
-import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js';
-import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js';
-import { clearTraffic, spawnEnvironmentTraffic } from './ai.js';
-import { resetArcadeForMapSwitch } from './arcade.js';
-import { clearSkidMarks } from './effects.js';
-import { resetCar } from './car.js';
-import { applySkyPreset } from './sky.js';
-import { applyBloomPreset } from './postfx.js';
+import { CONFIG } from './config.js?v=5';
+import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=5';
+import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=5';
+import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=5';
+import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=5';
+import { resetArcadeForMapSwitch } from './arcade.js?v=5';
+import { clearSkidMarks } from './effects.js?v=5';
+import { resetCar } from './car.js?v=5';
+import { applySkyPreset } from './sky.js?v=5';
+import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=5';
+import { applyBloomPreset } from './postfx.js?v=5';
 
 // =========================================================================
     // 7. MULTI-ENVIRONMENT BUILDER, CURBS, GRANDSTANDS & TIME-OF-DAY LIGHTING
@@ -20,6 +21,7 @@ import { applyBloomPreset } from './postfx.js';
         label: 'Daylight',
         skyHex: 0xa9cfe9,
         sky: { top: 0x2f78c4, mid: 0x74b4e6, sunColor: 0xfff1c4, sunSize: 0.99965, sunDisc: 1.0, sunGlow: 0.32, stars: 0.0 },
+        cloud: { lit: 0xffffff, shade: 0xaebdd0, cover: 0.56, opacity: 0.92 },
         bloom: { strength: 0.22, radius: 0.5, threshold: 0.92 },
         fogNear: 95,
         fogFar: 380,
@@ -38,6 +40,7 @@ import { applyBloomPreset } from './postfx.js';
         label: 'Golden Sunset',
         skyHex: 0xf08a4b,
         sky: { top: 0x2a1a63, mid: 0xc2457a, sunColor: 0xffb04a, sunSize: 0.9991, sunDisc: 1.0, sunGlow: 0.85, stars: 0.0 },
+        cloud: { lit: 0xffc08a, shade: 0x6b3a72, cover: 0.62, opacity: 0.92 },
         bloom: { strength: 0.42, radius: 0.6, threshold: 0.86 },
         fogNear: 75,
         fogFar: 330,
@@ -56,6 +59,7 @@ import { applyBloomPreset } from './postfx.js';
         label: 'Midnight Night',
         skyHex: 0x161240,
         sky: { top: 0x04061a, mid: 0x15174a, sunColor: 0xcfe0ff, sunSize: 0.99985, sunDisc: 0.9, sunGlow: 0.16, stars: 1.0 },
+        cloud: { lit: 0x6d78c4, shade: 0x14183d, cover: 0.5, opacity: 0.5 },
         bloom: { strength: 0.62, radius: 0.6, threshold: 0.5 },
         fogNear: 55,
         fogFar: 265,
@@ -235,6 +239,9 @@ import { applyBloomPreset } from './postfx.js';
 
       // Register solid collision footprint in world space
       registerStaticBox(cx, cz, depthX, lengthZ, backHeight);
+
+      // Cheering spectators on the seating tiers
+      addCrowd(standGroup, { depthX, lengthZ, tierCount, tierDepth, accentHex });
     }
 
     function addBarrierWall(group, cx, cz, width, depth, colorHex = 0xef4444, height = 1.25) {
@@ -259,6 +266,7 @@ import { applyBloomPreset } from './postfx.js';
       );
       groundMesh.rotation.x = -Math.PI / 2;
       groundMesh.receiveShadow = true;
+      applyGrassGround(groundMesh);          // green meadow instead of the bare asphalt grid
       group.add(groundMesh);
 
       const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.84 });
@@ -383,7 +391,10 @@ import { applyBloomPreset } from './postfx.js';
         registerStaticBox(px, pz, 2.2, 2.2, 5.0);
       });
 
-      // Spawn 3 AI Rival Circuit Racers
+      // Trees, bushes, rocks, flowers & hills
+      populateCircuit(group);
+
+      // Spawn the AI circuit traffic
       spawnEnvironmentTraffic('circuit', group);
     }
 
@@ -524,7 +535,10 @@ import { applyBloomPreset } from './postfx.js';
       addBarrierWall(group, 0, 214, 190, 1.5, 0xe11d48);
       addBarrierWall(group, 0, -134, 190, 1.5, 0x0284c7);
 
-      // Spawn 4 Autonomous Neon City Traffic Cruisers
+      // Street trees along the avenues & a skyline of hills
+      populateCity(group);
+
+      // Spawn the autonomous Neon City traffic
       spawnEnvironmentTraffic('neonCity', group);
     }
 

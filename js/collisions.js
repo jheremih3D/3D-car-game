@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
-import { scene, carState, collisionState, cameraState, juiceState, arcadeState, queueArcadeEvent, showToast } from './core.js';
-import { playCollisionSound, playLapChime } from './audio.js';
-import { createRampChevronTexture } from './textures.js';
+import { CONFIG } from './config.js?v=5';
+import { scene, carState, collisionState, cameraState, juiceState, arcadeState, queueArcadeEvent, showToast } from './core.js?v=5';
+import { playCollisionSound, playLapChime } from './audio.js?v=5';
+import { createRampChevronTexture } from './textures.js?v=5';
 
 // =========================================================================
     // 6. COLLISIONS, STUNT RAMPS & JUMP PHYSICS, SPARKS & KNOCKABLE PROPS
@@ -62,24 +62,28 @@ import { createRampChevronTexture } from './textures.js';
       // Wedge prism geometry (local +Z rises from y=0 at -length/2 to y=height at +length/2)
       const hw = width * 0.5;
       const hl = length * 0.5;
+      // Counter-clockwise winding seen from OUTSIDE for every face, so nothing is culled/see-through.
       const vertices = new Float32Array([
         // Top sloped deck (2 triangles)
-        -hw, 0, -hl,   hw, 0, -hl,   hw, height, hl,
-        -hw, 0, -hl,   hw, height, hl,  -hw, height, hl,
+        -hw, 0, -hl,   hw, height, hl,   hw, 0, -hl,
+        -hw, 0, -hl,  -hw, height, hl,   hw, height, hl,
         // Back vertical face (+Z)
         -hw, 0, hl,    hw, 0, hl,    hw, height, hl,
         -hw, 0, hl,    hw, height, hl,  -hw, height, hl,
         // Left side triangle (-X)
-        -hw, 0, -hl,  -hw, height, hl,  -hw, 0, hl,
+        -hw, 0, -hl,  -hw, 0, hl,   -hw, height, hl,
         // Right side triangle (+X)
-         hw, 0, -hl,   hw, 0, hl,    hw, height, hl
+         hw, 0, -hl,   hw, height, hl,   hw, 0, hl,
+        // Underside (2 triangles)
+        -hw, 0, -hl,   hw, 0, -hl,   hw, 0, hl,
+        -hw, 0, -hl,   hw, 0, hl,   -hw, 0, hl
       ]);
       const wedgeGeo = new THREE.BufferGeometry();
       wedgeGeo.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
       // UVs: only the sloped deck (first 6 vertices) is textured with chevrons;
       // every other face samples the dark corner texel.
-      const uvs = new Float32Array(36);
-      uvs.set([0, 0,  1, 0,  1, 1,   0, 0,  1, 1,  0, 1]);
+      const uvs = new Float32Array(48);
+      uvs.set([0, 0,  1, 1,  1, 0,   0, 0,  0, 1,  1, 1]);
       wedgeGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       wedgeGeo.computeVertexNormals();
 
@@ -90,7 +94,8 @@ import { createRampChevronTexture } from './textures.js';
         emissiveMap: createRampChevronTexture(accentHex, true),
         emissiveIntensity: 1.1,
         roughness: 0.65,
-        metalness: 0.25
+        metalness: 0.25,
+        side: THREE.DoubleSide
       });
       const wedgeMesh = new THREE.Mesh(wedgeGeo, deckMat);
       wedgeMesh.castShadow = true;

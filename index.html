@@ -47,9 +47,9 @@
   </script>
 
   <!-- Custom HUD styles -->
-  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/styles.css?v=5">
   <!-- Tailwind CSS (precompiled from src/tailwind-input.css; rebuild with `npm run build:css`) -->
-  <link rel="stylesheet" href="./css/tailwind.css">
+  <link rel="stylesheet" href="./css/tailwind.css?v=5">
 </head>
 <body class="text-slate-100">
 
@@ -135,6 +135,7 @@
 
         <!-- Retractable Left Drawer (Collapsed by default for a clean screen) -->
         <div id="left-drawer" class="hidden hud-panel rounded-2xl p-3.5 space-y-3 max-h-[75vh] overflow-y-auto">
+          <button id="btn-change-car" type="button" class="preset-pill w-full py-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer" title="Open the garage to pick a different car or colour">Change Car (Garage)</button>
 
           <!-- Car Class & Metallic Paint Selector -->
           <div class="space-y-2">
@@ -534,6 +535,57 @@
   <!-- MAIN GAME JAVASCRIPT MODULE                                             -->
   <!-- ======================================================================= -->
 
+  <!-- Garage: choose / paint a car, or bring your own .glb (opens after PLAY NOW and from "Change Car") -->
+  <div id="garage" role="dialog" aria-label="Choose your car">
+    <canvas id="garage-canvas"></canvas>
+
+    <div class="garage-top">
+      <div class="garage-heading">CHOOSE YOUR CAR</div>
+      <div id="garage-count" class="garage-count">1 / 9</div>
+    </div>
+    <button id="garage-back" type="button" class="garage-back" style="display:none">&larr; Back to game</button>
+
+    <button id="garage-prev" type="button" class="garage-arrow garage-arrow-left" aria-label="Previous car">&#8249;</button>
+    <button id="garage-next" type="button" class="garage-arrow garage-arrow-right" aria-label="Next car">&#8250;</button>
+    <div id="garage-loading" class="garage-loading">Loading car&hellip;</div>
+
+    <div class="garage-panel">
+      <div class="garage-info">
+        <div id="garage-class" class="garage-class">GT Coupe</div>
+        <div id="garage-name" class="garage-name">Sport</div>
+        <div id="garage-blurb" class="garage-blurb"></div>
+        <div class="garage-stats">
+          <div><span>Speed</span><i><b id="bar-speed"></b></i></div>
+          <div><span>Accel</span><i><b id="bar-accel"></b></i></div>
+          <div><span>Handling</span><i><b id="bar-handling"></b></i></div>
+          <div><span>Grip</span><i><b id="bar-grip"></b></i></div>
+        </div>
+      </div>
+
+      <div class="garage-side">
+        <div id="garage-colors" class="garage-colors">
+          <div class="garage-label">Paint</div>
+          <div class="garage-swatch-row">
+            <div id="garage-swatches" class="garage-swatches"></div>
+            <label class="garage-custom-color" title="Pick any colour">
+              <input id="garage-custom-color" type="color" value="#e11d48">
+              <span>Custom</span>
+            </label>
+          </div>
+        </div>
+        <div id="garage-nopaint" class="garage-nopaint" style="display:none">This model keeps its own colours.</div>
+
+        <div class="garage-actions">
+          <button id="garage-own" type="button" class="garage-own">+ Add your own .glb</button>
+          <input id="garage-file" type="file" accept=".glb,.gltf" class="hidden">
+          <button id="garage-drive" type="button" class="menu-play garage-drive">DRIVE</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="garage-strip" class="garage-strip"></div>
+  </div>
+
   <!-- Title screen: dismissed by PLAY NOW / Enter / Space -->
   <div id="start-menu" role="dialog" aria-label="3D Car title screen">
     <div class="menu-sun" aria-hidden="true"></div>
@@ -562,6 +614,8 @@
       </div>
     </div>
 
+    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 5</div>
+
     <!-- Creator credit: animated letter-by-letter on load -->
     <div class="menu-credit" aria-label="Created by Jheremih">
       <span class="credit-line" aria-hidden="true"></span>
@@ -573,6 +627,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=5"></script>
 
 </body></html>

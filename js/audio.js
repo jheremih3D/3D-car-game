@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { CONFIG } from './config.js';
-import { input, carState, juiceState, arcadeState, showToast } from './core.js';
+import { CONFIG } from './config.js?v=5';
+import { input, carState, juiceState, arcadeState, showToast } from './core.js?v=5';
 
 // =========================================================================
     // 4. PROCEDURAL WEB AUDIO ENGINE, DRIFT SCREECH & IMPACT SYNTHESIZER

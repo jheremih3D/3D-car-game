@@ -1,13 +1,13 @@
-import { camera, renderer, handlingState, HANDLING_PRESETS, modelFitState, input, carState, collisionState, juiceState, showToast } from './core.js';
-import { setCarClass, setCarPaintColor, refreshActiveCarModelTransform, resetCar } from './car.js';
-import { setCameraMode, cycleCameraMode } from './camera.js';
-import { cycleEnvironment, setTimeOfDay, cycleTimeOfDay, toggleCustomMapFloor } from './world.js';
-import { unlockAudio, toggleAudioMute } from './audio.js';
-import { toggleTraffic } from './ai.js';
-import { toggleTimeAttack, triggerOrClearPoliceHeat, toggleGhostCar, selectUnderglow, selectFlameStyle } from './arcade.js';
-import { cycleMinimapMode } from './minimap.js';
-import { isGameStarted } from './menu.js';
-import { toggleBloom } from './postfx.js';
+import { camera, renderer, handlingState, HANDLING_PRESETS, modelFitState, input, carState, collisionState, juiceState, showToast } from './core.js?v=5';
+import { setCarClass, setCarPaintColor, refreshActiveCarModelTransform, resetCar } from './car.js?v=5';
+import { setCameraMode, cycleCameraMode } from './camera.js?v=5';
+import { cycleEnvironment, setTimeOfDay, cycleTimeOfDay, toggleCustomMapFloor } from './world.js?v=5';
+import { unlockAudio, toggleAudioMute } from './audio.js?v=5';
+import { toggleTraffic } from './ai.js?v=5';
+import { toggleTimeAttack, triggerOrClearPoliceHeat, toggleGhostCar, selectUnderglow, selectFlameStyle } from './arcade.js?v=5';
+import { cycleMinimapMode } from './minimap.js?v=5';
+import { isGameStarted } from './menu.js?v=5';
+import { toggleBloom } from './postfx.js?v=5';
 
 // =========================================================================
     // 10. KEYBOARD, TOUCH, LIVE TUNING SLIDERS & HUD UPDATER

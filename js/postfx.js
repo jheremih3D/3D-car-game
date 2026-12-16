@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, camera, renderer, showToast } from './core.js';
+import { scene, camera, renderer, showToast } from './core.js?v=5';
 
 // =========================================================================
 // POST-PROCESSING: neon bloom glow (loaded lazily, with a safe fallback)
