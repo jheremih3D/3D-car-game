@@ -36,6 +36,9 @@
   -->
 
 
+  <!-- Polyfill for import maps on older iOS Safari -->
+  <script async src="https://ga.jspm.io/npm:es-module-shims@1.10.1/dist/es-module-shims.js" crossorigin="anonymous"></script>
+
   <!-- Three.js via ES Module Import Map -->
   <script type="importmap">
     {
@@ -659,8 +662,6 @@
       <span class="credit-line" aria-hidden="true"></span>
     </div>
   </div>
-</div>
-  </div>
 
   <script>
     window.addEventListener('error', (e) => {
@@ -675,7 +676,5 @@
   </script>
 
   <script type="module" src="./js/main.js?v=8"></script>
-</body></html>
-  <script type="module" src="./js/main.js?v=8"></script>
-
-</body></html>
+</body>
+</html>
