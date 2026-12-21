@@ -47,9 +47,9 @@
   </script>
 
   <!-- Custom HUD styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=5">
+  <link rel="stylesheet" href="./css/styles.css?v=8">
   <!-- Tailwind CSS (precompiled from src/tailwind-input.css; rebuild with `npm run build:css`) -->
-  <link rel="stylesheet" href="./css/tailwind.css?v=5">
+  <link rel="stylesheet" href="./css/tailwind.css?v=8">
 </head>
 <body class="text-slate-100">
 
@@ -59,6 +59,7 @@
   <div id="speed-lines" aria-hidden="true"></div>
   <!-- Red/blue screen-edge pulse while police are close (driven by updatePoliceFlashOverlay) -->
   <div id="police-flash" aria-hidden="true"></div>
+  <div id="fps-counter" aria-hidden="true" style="display:none"></div>
 
   <!-- Non-blocking Toast Banner -->
   <div id="hud-toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 -translate-y-2 transition-all duration-300 hud-panel rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold text-sky-300 shadow-lg">
@@ -112,7 +113,7 @@
   <!-- ======================================================================= -->
   <!-- ON-SCREEN HUD OVERLAY                                                   -->
   <!-- ======================================================================= -->
-  <div class="fixed inset-0 pointer-events-none flex flex-col justify-between p-4 sm:p-6 z-10">
+  <div id="hud-root" class="fixed inset-0 pointer-events-none flex flex-col justify-between p-4 sm:p-6 z-10">
 
     <!-- Top Row: Minimal Retractable Controls Bar (Left) & Minimal Action Bar (Right) -->
     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -408,6 +409,12 @@
             <button id="btn-bloom" type="button" class="preset-pill w-full py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer" title="Press O to toggle neon glow (bloom) post-processing">
               Glow FX: ON
             </button>
+            <button id="btn-quality" type="button" class="preset-pill w-full py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer" title="Graphics quality (Q). Auto lowers detail by itself if the game runs slowly. Press F to show an FPS counter.">
+              Quality: Auto
+            </button>
+            <button id="btn-photo" type="button" class="preset-pill w-full py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer" title="Photo mode (X): hide the HUD, orbit the car and save a picture">
+              Photo Mode (X)
+            </button>
             
           </div>
         </div>
@@ -535,6 +542,30 @@
   <!-- MAIN GAME JAVASCRIPT MODULE                                             -->
   <!-- ======================================================================= -->
 
+  <!-- Photo mode: free orbit camera + capture (press X) -->
+  <div id="photo-layer" aria-label="Photo mode">
+    <div id="photo-surface"></div>
+    <div id="photo-hint">PHOTO MODE &middot; drag to orbit &middot; scroll to zoom &middot; <b>Enter</b> to shoot &middot; <b>Esc</b> to exit</div>
+    <div id="photo-panel">
+      <div class="photo-row">
+        <label>Lens <input id="photo-fov" type="range" min="25" max="95" step="1" value="50"><span id="photo-fov-val">50&deg;</span></label>
+        <label>Distance <input id="photo-dist" type="range" min="2.5" max="26" step="0.1" value="7.2"><span id="photo-dist-val">7.2 m</span></label>
+        <label>Angle <input id="photo-pitch" type="range" min="-6" max="78" step="1" value="12"><span id="photo-pitch-val">12&deg;</span></label>
+      </div>
+      <div class="photo-row photo-row-actions">
+        <div class="photo-tod">
+          <button type="button" data-tod="0">Day</button>
+          <button type="button" data-tod="1">Sunset</button>
+          <button type="button" data-tod="2">Night</button>
+        </div>
+        <label class="photo-check"><input id="photo-watermark" type="checkbox" checked> Watermark</label>
+        <button id="photo-shoot" type="button" class="photo-shoot">Take Photo</button>
+        <button id="photo-exit" type="button" class="photo-exit">Exit</button>
+      </div>
+    </div>
+    <div id="photo-flash"></div>
+  </div>
+
   <!-- Garage: choose / paint a car, or bring your own .glb (opens after PLAY NOW and from "Change Car") -->
   <div id="garage" role="dialog" aria-label="Choose your car">
     <canvas id="garage-canvas"></canvas>
@@ -576,6 +607,7 @@
         <div id="garage-nopaint" class="garage-nopaint" style="display:none">This model keeps its own colours.</div>
 
         <div class="garage-actions">
+          <button id="garage-rev" type="button" class="garage-own garage-rev">Rev engine</button>
           <button id="garage-own" type="button" class="garage-own">+ Add your own .glb</button>
           <input id="garage-file" type="file" accept=".glb,.gltf" class="hidden">
           <button id="garage-drive" type="button" class="menu-play garage-drive">DRIVE</button>
@@ -611,10 +643,11 @@
         <span><span class="kbd-key">SHIFT</span> Nitro</span>
         <span><span class="kbd-key">C</span> Camera</span>
         <span><span class="kbd-key">L</span> Time of day</span>
+        <span><span class="kbd-key">X</span> Photo mode</span>
       </div>
     </div>
 
-    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 5</div>
+    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 8</div>
 
     <!-- Creator credit: animated letter-by-letter on load -->
     <div class="menu-credit" aria-label="Created by Jheremih">
@@ -627,6 +660,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=5"></script>
+  <script type="module" src="./js/main.js?v=8"></script>
 
 </body></html>

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { registerStaticCylinder } from './collisions.js?v=5';
-import { renderer, camera } from './core.js?v=5';
+import { registerStaticCylinder } from './collisions.js?v=8';
+import { renderer, camera } from './core.js?v=8';
 
 // =========================================================================
 // SCENERY: grass, trees, bushes, rocks, flowers, hills and a cheering crowd.
@@ -31,6 +31,39 @@ function pointSegDist(px, pz, ax, az, bx, bz) {
 }
 
 const nonIndexed = (g) => (g.index ? g.toNonIndexed() : g);
+
+// ---- quality scaling: meshes whose instance count can be thinned out ----
+// kind: 'tree' | 'small' (bushes, rocks) | 'flower'. Instances are in random order, so
+// showing only the first N thins the scenery evenly everywhere.
+const scalables = [];
+let quality = { density: 1, castShadows: true, flowers: true, crowdAnimated: true };
+
+function registerScalable(meshes, full, kind) {
+  scalables.push({ meshes, full, kind });
+  applyQualityTo(scalables[scalables.length - 1]);
+}
+
+function applyQualityTo(entry) {
+  const n = entry.kind === 'flower' && !quality.flowers ? 0 : Math.max(0, Math.floor(entry.full * quality.density));
+  entry.meshes.forEach((m) => {
+    m.count = n;
+    m.visible = n > 0;
+    if (entry.kind !== 'flower') m.castShadow = quality.castShadows;
+  });
+}
+
+function setSceneryQuality(q) {
+  quality = { density: q.density, castShadows: q.castShadows, flowers: q.flowers, crowdAnimated: q.crowdAnimated };
+  for (let i = scalables.length - 1; i >= 0; i--) {
+    if (!scalables[i].meshes[0].parent) { scalables.splice(i, 1); continue; }   // world was switched away
+    applyQualityTo(scalables[i]);
+  }
+  crowds.forEach((c) => {
+    const n = Math.floor(c.people.length * Math.max(quality.density, 0.35));
+    c.torso.count = n; c.head.count = n;
+    c.activeCount = n;
+  });
+}
 
 // ---------------- reusable low-poly models ----------------
 function roundTreeGeos() {
@@ -90,13 +123,15 @@ function addTrees(group, roundItems, pineItems, glow = 0) {
   if (glow) { leafMat.emissive = new THREE.Color(0x0d3b1c); leafMat.emissiveIntensity = glow; }
   if (roundItems.length) {
     const g = roundTreeGeos();
-    makeInstanced(group, g.trunk, trunkMat, roundItems.map((t) => ({ ...t, color: 0xffffff })), { castShadow: true });
-    makeInstanced(group, g.foliage, leafMat, roundItems, { castShadow: true });
+    const a = makeInstanced(group, g.trunk, trunkMat, roundItems.map((t) => ({ ...t, color: 0xffffff })), { castShadow: true });
+    const b = makeInstanced(group, g.foliage, leafMat, roundItems, { castShadow: true });
+    registerScalable([a, b], roundItems.length, 'tree');
   }
   if (pineItems.length) {
     const g = pineTreeGeos();
-    makeInstanced(group, g.trunk, trunkMat, pineItems.map((t) => ({ ...t, color: 0xffffff })), { castShadow: true });
-    makeInstanced(group, g.foliage, leafMat, pineItems, { castShadow: true });
+    const a = makeInstanced(group, g.trunk, trunkMat, pineItems.map((t) => ({ ...t, color: 0xffffff })), { castShadow: true });
+    const b = makeInstanced(group, g.foliage, leafMat, pineItems, { castShadow: true });
+    registerScalable([a, b], pineItems.length, 'tree');
   }
 }
 
@@ -114,7 +149,7 @@ function addHills(group, cx, cz, radiusMin, radiusMax, count, palette, seed) {
     });
   }
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
-  makeInstanced(group, new THREE.IcosahedronGeometry(1, 3), mat, items);
+  makeInstanced(group, new THREE.IcosahedronGeometry(1, 2), mat, items);
 }
 
 // ---------------- grass ground ----------------
@@ -254,9 +289,9 @@ function populateCircuit(group) {
   }
 
   addTrees(group, roundTrees, pines);
-  if (bushes.length) makeInstanced(group, new THREE.IcosahedronGeometry(0.75, 1), flat(0xffffff, 0.95), bushes, { castShadow: true });
-  if (rocks.length) makeInstanced(group, new THREE.DodecahedronGeometry(0.9, 0), flat(0xffffff, 0.95), rocks, { castShadow: true, receiveShadow: true });
-  if (flowers.length) makeInstanced(group, new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), flowers);
+  if (bushes.length) registerScalable([makeInstanced(group, new THREE.IcosahedronGeometry(0.75, 1), flat(0xffffff, 0.95), bushes, { castShadow: true })], bushes.length, 'small');
+  if (rocks.length) registerScalable([makeInstanced(group, new THREE.DodecahedronGeometry(0.9, 0), flat(0xffffff, 0.95), rocks, { castShadow: true, receiveShadow: true })], rocks.length, 'small');
+  if (flowers.length) registerScalable([makeInstanced(group, new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), flowers)], flowers.length, 'flower');
 
   addHills(group, 45, 0, 300, 360, 22, [0x3f7f4a, 0x366f41, 0x4a8a52, 0x2f6a3e], 77);
 }
@@ -329,11 +364,13 @@ function addCrowd(standGroup, { depthX, lengthZ, tierCount, tierDepth, accentHex
     torso.setColorAt(i, _c.set(p.shirt)); head.setColorAt(i, _c.set(p.skin));
   });
   [torso, head].forEach((m) => { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.computeBoundingSphere(); standGroup.add(m); });
-  crowds.push({ standGroup, torso, head, people, center: new THREE.Vector3() });
+  const n = Math.floor(people.length * Math.max(quality.density, 0.35));
+  torso.count = n; head.count = n;
+  crowds.push({ standGroup, torso, head, people, activeCount: n, center: new THREE.Vector3() });
 }
 
 function updateScenery(dt) {
-  if (crowds.length === 0) return;
+  if (crowds.length === 0 || !quality.crowdAnimated) return;
   crowdClock += dt;
   crowdAccum += dt;
   if (crowdAccum < 0.05) return;           // ~20 updates per second is plenty
@@ -344,7 +381,7 @@ function updateScenery(dt) {
     crowd.standGroup.getWorldPosition(crowd.center);
     if (crowd.center.distanceToSquared(camera.position) > 170 * 170) continue;   // too far to notice
     const { people, torso, head } = crowd;
-    for (let i = 0; i < people.length; i++) {
+    for (let i = 0; i < crowd.activeCount; i++) {
       const p = people[i];
       const hop = Math.max(0, Math.sin(crowdClock * p.speed + p.phase)) * 0.16 * p.cheer;
       _dummy.position.set(p.x, p.y + hop, p.z);
@@ -359,4 +396,4 @@ function updateScenery(dt) {
   }
 }
 
-export { applyGrassGround, populateCircuit, populateCity, addCrowd, updateScenery };
+export { applyGrassGround, populateCircuit, populateCity, addCrowd, updateScenery, setSceneryQuality };

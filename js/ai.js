@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { carState, aiState, cameraState, showToast } from './core.js?v=5';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=5';
-import { playCollisionSound } from './audio.js?v=5';
-import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=5';
+import { carState, aiState, cameraState, showToast } from './core.js?v=8';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=8';
+import { playCollisionSound } from './audio.js?v=8';
+import { createCarLights } from './lights.js?v=8';
+import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=8';
 
 // =========================================================================
     // 6B. AUTONOMOUS AI RIVAL RACERS & NEON CITY TRAFFIC CARS
@@ -62,9 +63,26 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
       return { group, wheels };
     }
 
+    function disposeAiPlaceholderOrOwned(root, isGlb) {
+      const geos = new Set();
+      const mats = new Set();
+      root.traverse((o) => {
+        if (!isGlb && o.geometry) geos.add(o.geometry);
+        if (o.material) {
+          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+            if (m && (!isGlb || (m.userData && m.userData.instanceOwned))) mats.add(m);
+          });
+        }
+      });
+      geos.forEach((g) => g.dispose?.());
+      mats.forEach((m) => m.dispose?.());
+    }
+
     function clearTraffic() {
       for (const ai of aiState.cars) {
+        if (ai.lights) { ai.lights.dispose(); ai.lights = null; }
         if (ai.group.parent) ai.group.parent.remove(ai.group);
+        disposeAiPlaceholderOrOwned(ai.group, Boolean(ai.isGlb));
       }
       aiState.cars.length = 0;
     }
@@ -252,12 +270,15 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
         if (!isModelReady(models[i])) return;
         const inst = instantiateCatalogCar(models[i], colours[i]);
         if (!inst) return;
+        disposeAiPlaceholderOrOwned(ai.group, false);
         while (ai.group.children.length) ai.group.remove(ai.group.children[0]);
         ai.group.add(inst.root);
         ai.wheels = inst.wheels.map((w) => w.spin);
         ai.wheelRadius = inst.wheelRadius;
         ai.radius = THREE.MathUtils.clamp(inst.length * 0.33, 1.2, 1.8);
         ai.inst = inst;
+        ai.lights = createCarLights(inst, { player: false });
+        inst.root.add(ai.lights.group);
         ai.isGlb = true;
         ai.colorCss = colours[i];
       });
@@ -276,6 +297,11 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
 
     window.addEventListener('car-paint-changed', (e) => recolorTraffic(e.detail));
     onModelReady(() => refreshTrafficModels());
+
+    /** Keeps the lights of the (frozen) traffic in step with the time of day, e.g. in photo mode. */
+    function updateTrafficLights(dt) {
+      aiState.cars.forEach((ai) => { if (ai.lights) ai.lights.update(dt, { braking: false, reversing: false }); });
+    }
 
     function toggleTraffic() {
       aiState.enabled = !aiState.enabled;
@@ -329,7 +355,10 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
           }
         }
 
+        const speedBefore = ai.speed;
         ai.speed = THREE.MathUtils.lerp(ai.speed, targetSpeed, 1 - Math.exp(-3.5 * dt));
+        // brake lights come on when the car is slowing down noticeably
+        if (ai.lights && dt > 0) ai.lights.update(dt, { braking: (speedBefore - ai.speed) / dt > 2.4, reversing: false });
 
         ai.x += (Math.sin(ai.heading) * ai.speed + ai.pushVelX) * dt;
         ai.z += (Math.cos(ai.heading) * ai.speed + ai.pushVelZ) * dt;
@@ -379,4 +408,4 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
       }
     }
 
-export { spawnEnvironmentTraffic, clearTraffic, toggleTraffic, updateTraffic, refreshTrafficModels, recolorTraffic };
+export { spawnEnvironmentTraffic, clearTraffic, toggleTraffic, updateTraffic, updateTrafficLights, refreshTrafficModels, recolorTraffic };

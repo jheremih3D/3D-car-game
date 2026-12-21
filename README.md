@@ -73,3 +73,21 @@ It raises the number everywhere so browsers and GitHub Pages load the new files.
 - Ramps are now solid (their sloped top and sides were see-through because of reversed triangle winding), with a closed underside.
 - The game now starts in the **third-person chase camera** (outside and above the car). Press **1-6** or **C** to switch views.
 
+## Performance & graphics quality (build 6)
+- **Quality button** (Extras panel) or press **Q**: *Auto -> High -> Medium -> Low -> Minimum*. Each tier changes render resolution, glow, shadow detail, tree/crowd density and cloud detail.
+- **Auto** (default) watches the real frame rate and lowers the tier by itself if the game stays under about 42 fps, and remembers where it settled.
+- Press **F** to show an **FPS counter** (handy for reports like "it lags on my laptop").
+- All car models now download while the player is on the title screen / in the garage, and shaders + textures are pre-warmed before driving starts, so there are no loading stutters mid-race.
+- Tuning knobs live in `js/quality.js` (`TIERS`) and `js/scenery.js` (`DENSITY`).
+
+## Photo mode, car personalities, lights and engine sound (build 7)
+- **Photo mode (X):** freezes the game, hides the HUD, orbit with the mouse (drag / scroll, or arrow keys and +/-), lens + distance + angle sliders, Day/Sunset/Night buttons, optional "3D CAR - by JHEREMIH" watermark. **Enter** or *Take Photo* saves a PNG (higher resolution on capable PCs).
+- **Per-car handling:** each car has its own top speed, acceleration, brakes, drag, steering, grip and drift tendency (`tune` in `js/carlib.js`). The garage stat bars show the real numbers.
+- **Lights:** brake lights flare when you brake, white reverse lamps, headlight glow on every car; your car also gets visible beams, a pool of light on the road and a real spotlight that fade in at sunset / night. All AI cars have lights too.
+- **Engine sound:** a real multi-gear engine (shift dips, rev limiter, turbo whistle + blow-off, nitro roar, wind, idle burble on V8s/3-cyl) with a different voice per car (`engine` in `js/carlib.js`). The HUD gear matches the engine. The garage has a **Rev engine** button.
+- To add a car: drop the .glb in `models/cars/` and add one entry to `CAR_CATALOG` (name, file, length, `classKey`, `tune`, `engine`).
+
+## Slip-angle drifting, unified .GLB pipeline & GPU memory cleanup (build 8)
+- **True slip-angle drift physics (`js/car.js`, `js/collisions.js`, `js/effects.js`):** decouples body yaw (`heading`) from the car's velocity vector (`moveHeading`) so handbrake entries and high-speed turns kick the tail out into real counter-steerable drift angles, with realistic lateral speed scrub, counter-steered front wheels, aligned skid-mark ribbons, and velocity-based wall rebound.
+- **Unified custom `.glb` loader & lighting (`js/car.js`, `js/lights.js`, `js/world.js`):** loading a custom `.glb` from the HUD *Load Car .glb* button now runs through the same wheel-rigging, paint-neutralizing, proportional nitro-flame, and dynamic headlight/taillight pipeline as the Garage, while disabling duplicate placeholder spotlights and fixing a `dispose()` scoping bug when swapping cars.
+- **Environment & traffic GPU disposal (`js/world.js`, `js/ai.js`, `js/carlib.js`):** switching maps now disposes procedural textures, geometries, and cloned per-instance materials cleanly without touching cached catalog `.glb` buffers or user-uploaded custom map scenes.

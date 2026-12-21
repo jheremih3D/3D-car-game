@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { scene, carState, collisionState, aiState, cameraState, juiceState, arcadeState, showToast } from './core.js?v=5';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=5';
-import { playCollisionSound, playArcadeChime } from './audio.js?v=5';
-import { resetCar } from './car.js?v=5';
-import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js?v=5';
+import { scene, carState, collisionState, aiState, cameraState, juiceState, arcadeState, showToast } from './core.js?v=8';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=8';
+import { playCollisionSound, playArcadeChime } from './audio.js?v=8';
+import { resetCar } from './car.js?v=8';
+import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js?v=8';
 
 // =========================================================================
     // 6D. ARCADE HOOKS: COMBOS, TIME-ATTACK, POLICE PURSUIT, GHOST & GARAGE
@@ -104,6 +104,9 @@ import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js
       const spec = FLAME_CATALOG[arcadeState.activeFlame] || FLAME_CATALOG.blue;
       if (juiceState.flameLeft) {
         juiceState.flameLeft.material.color.setHex(spec.hex);
+      }
+      if (juiceState.flameRight) {
+        juiceState.flameRight.material.color.setHex(spec.hex);
       }
     }
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, camera } from './core.js?v=5';
+import { scene, camera } from './core.js?v=8';
 
 // =========================================================================
 // GRADIENT SKY DOME: sunset gradients, glowing sun / moon disc, night stars
@@ -18,7 +18,8 @@ const skyUniforms = {
   uCloudLit: { value: new THREE.Color(0xffffff) },
   uCloudShade: { value: new THREE.Color(0xb9c6d6) },
   uCloudCover: { value: 0.55 },
-  uCloudOpacity: { value: 0.9 }
+  uCloudOpacity: { value: 0.9 },
+  uCloudQ: { value: 2.0 }
 };
 
 const vertexShader = /* glsl */ `
@@ -45,6 +46,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uCloudShade;
   uniform float uCloudCover;
   uniform float uCloudOpacity;
+  uniform float uCloudQ;
 
   float hash13(vec3 p) {
     p = fract(p * 0.3183099 + 0.1);
@@ -63,9 +65,9 @@ const fragmentShader = /* glsl */ `
     return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
                mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
   }
-  float fbm(vec2 p) {
+  float fbm(vec2 p, int oct) {
     float v = 0.0, a = 0.5;
-    for (int i = 0; i < 5; i++) { v += a * vnoise(p); p = p * 2.03 + 11.7; a *= 0.5; }
+    for (int i = 0; i < 4; i++) { if (i >= oct) break; v += a * vnoise(p); p = p * 2.03 + 11.7; a *= 0.5; }
     return v;
   }
 
@@ -91,13 +93,16 @@ const fragmentShader = /* glsl */ `
     col = mix(col, uSunColor * 1.9, disc);
 
     // drifting clouds on a flat layer overhead (lit from the sun's side)
-    if (h > 0.0) {
+    if (h > 0.0 && uCloudQ > 0.5) {
       vec2 uv = d.xz / (h + 0.2) * 0.62 + vec2(uTime * 0.010, uTime * 0.004);
-      float n = fbm(uv);
+      float n = fbm(uv, uCloudQ > 1.5 ? 4 : 3) * (uCloudQ > 1.5 ? 1.0 : 1.12);
       float c = smoothstep(1.0 - uCloudCover, 1.0 - uCloudCover + 0.26, n);
       c *= smoothstep(0.0, 0.2, h);
-      float n2 = fbm(uv + normalize(uSunDir.xz + 0.0001) * 0.09);
-      float lit = clamp((n - n2) * 3.4 + 0.55, 0.0, 1.0);
+      float lit = 0.6;
+      if (uCloudQ > 1.5) {
+        float n2 = fbm(uv + normalize(uSunDir.xz + 0.0001) * 0.09, 3);
+        lit = clamp((n - n2) * 3.4 + 0.55, 0.0, 1.0);
+      }
       vec3 cloudCol = mix(uCloudShade, uCloudLit, lit);
       cloudCol += uSunColor * pow(sd, 5.0) * 0.55 * uSunGlow;
       col = mix(col, cloudCol, c * uCloudOpacity);
@@ -164,9 +169,14 @@ function applySkyPreset(preset) {
 }
 
 /** Keeps the dome centred on the camera so the sky never gets closer or farther. */
+/** 0 = no clouds, 1 = cheap clouds, 2 = full clouds */
+function setSkyQuality(q) {
+  skyUniforms.uCloudQ.value = q;
+}
+
 function updateSky(dt = 0) {
   skyUniforms.uTime.value += dt;
   if (skyMesh) skyMesh.position.copy(camera.position);
 }
 
-export { initSky, applySkyPreset, updateSky };
+export { initSky, applySkyPreset, updateSky, setSkyQuality };

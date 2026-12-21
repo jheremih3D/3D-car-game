@@ -1,14 +1,17 @@
 import * as THREE from 'three';
-import { CONFIG } from './config.js?v=5';
-import { carState, showToast } from './core.js?v=5';
+import { CONFIG } from './config.js?v=8';
+import { carState, showToast } from './core.js?v=8';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   CAR_CATALOG, PAINT_SWATCHES, getEntry, isModelReady, loadCatalogModel, preloadCatalog,
   instantiateCatalogCar, instantiateCustomCar, paintInstance
-} from './carlib.js?v=5';
-import { applyPreparedCar, setCarClass, setCarPaintColor, getCarClassSpec } from './car.js?v=5';
-import { refreshTrafficModels, recolorTraffic } from './ai.js?v=5';
-import { markStarted, setInputBlocked } from './menu.js?v=5';
+} from './carlib.js?v=8';
+import { applyPreparedCar, setCarClass, setCarPaintColor, getCarClassSpec, getTunedStats } from './car.js?v=8';
+import { refreshTrafficModels, recolorTraffic } from './ai.js?v=8';
+import { markStarted, setInputBlocked } from './menu.js?v=8';
+import { prewarm } from './quality.js?v=8';
+import { setEngineProfile, previewRev } from './audio.js?v=8';
+import { attachPlayerLights } from './lights.js?v=8';
 
 // =========================================================================
 // GARAGE: pick a car, paint it, or bring your own .glb. Opens after PLAY NOW
@@ -32,7 +35,7 @@ const preview = { renderer: null, scene: null, camera: null, stage: null, raf: 0
 function items() {
   const list = CAR_CATALOG.map((c) => ({ ...c }));
   if (state.custom) {
-    list.push({ id: 'custom', name: state.custom.name.replace(/\.(glb|gltf)$/i, ''), custom: true, classKey: 'gt', speedMult: 1, accelMult: 1, blurb: 'Your own car. Looks and sizes are auto-fitted.' });
+    list.push({ id: 'custom', name: state.custom.name.replace(/\.(glb|gltf)$/i, ''), custom: true, classKey: 'gt', tune: null, engine: null, blurb: 'Your own car. Looks and sizes are auto-fitted.' });
   }
   return list;
 }
@@ -114,6 +117,11 @@ function resizePreview() {
   preview.camera.aspect = w / h;
   // keep the car comfortably framed on tall (phone) screens
   preview.camera.fov = w / h < 0.8 ? 46 : 32;
+  // slide the picture up so the car sits in the free space above the info panel
+  const panel = document.querySelector('.garage-panel');
+  const panelTop = panel ? panel.getBoundingClientRect().top : h;
+  const shift = panelTop > 0 && state.open ? Math.max(0, Math.round(h * 0.41 - (70 + panelTop) / 2)) : 0;
+  preview.camera.setViewOffset(w, h, 0, shift, w, h);
   preview.camera.updateProjectionMatrix();
 }
 
@@ -163,12 +171,11 @@ function setBar(el, v) {
 }
 
 function updateStats(item) {
-  const spec = getCarClassSpec(item.classKey);
-  if (!spec) return;
-  setBar(ui.barSpeed, (spec.maxForwardSpeed * item.speedMult - 28) / 22);
-  setBar(ui.barAccel, (spec.acceleration * item.accelMult - 14) / 18);
-  setBar(ui.barHandling, (spec.sensitivity - 28) / 50);
-  setBar(ui.barGrip, (spec.stability - 28) / 60);
+  const st = getTunedStats(item.classKey, item.tune);
+  setBar(ui.barSpeed, (st.speed - 28) / 24);
+  setBar(ui.barAccel, (st.accel - 14) / 20);
+  setBar(ui.barHandling, (st.handling - 28) / 50);
+  setBar(ui.barGrip, (st.grip - 28) / 62);
 }
 
 function renderStrip() {
@@ -248,21 +255,21 @@ async function drive() {
       inst = instantiateCatalogCar(item.id, state.color);
     }
     applyPreparedCar(inst, item.name);
+    attachPlayerLights(inst);
 
     if (!item.custom) {
-      setCarClass(item.classKey, true);
-      CONFIG.car.maxForwardSpeed *= item.speedMult;
-      CONFIG.car.acceleration *= item.accelMult;
+      setCarClass(item.classKey, true, item.tune);
       carState.catalogId = item.id;
     } else {
       carState.catalogId = null;
     }
+    setEngineProfile(item.engine);
     carState.paintHex = state.color;
     if (inst.paintable) setCarPaintColor(state.color);
     save();
     recolorTraffic(state.color);
     refreshTrafficModels();
-    preloadCatalog(item.custom ? null : item.id);
+    prewarm();     // upload textures + compile shaders now, behind the garage, so driving starts smoothly
     showToast(`Driving: ${item.name}`);
   } catch (e) {
     console.error('Could not apply car', e);
@@ -370,6 +377,8 @@ function initGarage() {
   document.getElementById('garage-prev').addEventListener('click', () => selectIndex(state.index - 1));
   document.getElementById('garage-next').addEventListener('click', () => selectIndex(state.index + 1));
   ui.drive.addEventListener('click', drive);
+  const revBtn = document.getElementById('garage-rev');
+  if (revBtn) revBtn.addEventListener('click', () => previewRev(currentItem().engine));
   ui.back.addEventListener('click', closeGarage);
 
   const fileInput = document.getElementById('garage-file');
@@ -390,8 +399,9 @@ function initGarage() {
   bindCanvasEvents();
   window.addEventListener('resize', resizePreview);
 
-  // start downloading the saved/default car straight away (behind the title screen)
-  loadCatalogModel(CAR_CATALOG[state.index].id).catch(() => {});
+  // download every car while the player is on the title screen / in the garage (nothing is rendering then),
+  // so there are no loading hitches once they are driving. The saved car goes first.
+  preloadCatalog(CAR_CATALOG[state.index].id);
 }
 
 export { initGarage, openGarage };

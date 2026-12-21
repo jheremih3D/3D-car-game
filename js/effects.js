@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { scene, carState, envState, juiceState, arcadeState, showToast } from './core.js?v=5';
-import { playLapChime } from './audio.js?v=5';
-import { ENVIRONMENTS } from './world.js?v=5';
+import { scene, carState, envState, juiceState, arcadeState, showToast } from './core.js?v=8';
+import { playLapChime } from './audio.js?v=8';
+import { ENVIRONMENTS } from './world.js?v=8';
 
 // =========================================================================
     // 5. NITRO FLAMES, TIRE SKID MARKS, DRIFT SMOKE & CIRCUIT LAP TIMER
@@ -90,7 +90,7 @@ import { ENVIRONMENTS } from './world.js?v=5';
         const mark = skidPool[skidCursor];
         skidCursor = (skidCursor + 1) % skidPool.length;
         mark.position.set(pos.x, 0.032, pos.z);
-        mark.rotation.y = carState.heading;
+        mark.rotation.y = carState.moveHeading ?? carState.heading;
         mark.visible = true;
       });
     }

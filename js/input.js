@@ -1,13 +1,14 @@
-import { camera, renderer, handlingState, HANDLING_PRESETS, modelFitState, input, carState, collisionState, juiceState, showToast } from './core.js?v=5';
-import { setCarClass, setCarPaintColor, refreshActiveCarModelTransform, resetCar } from './car.js?v=5';
-import { setCameraMode, cycleCameraMode } from './camera.js?v=5';
-import { cycleEnvironment, setTimeOfDay, cycleTimeOfDay, toggleCustomMapFloor } from './world.js?v=5';
-import { unlockAudio, toggleAudioMute } from './audio.js?v=5';
-import { toggleTraffic } from './ai.js?v=5';
-import { toggleTimeAttack, triggerOrClearPoliceHeat, toggleGhostCar, selectUnderglow, selectFlameStyle } from './arcade.js?v=5';
-import { cycleMinimapMode } from './minimap.js?v=5';
-import { isGameStarted } from './menu.js?v=5';
-import { toggleBloom } from './postfx.js?v=5';
+import { camera, renderer, handlingState, HANDLING_PRESETS, modelFitState, input, carState, collisionState, juiceState, showToast } from './core.js?v=8';
+import { setCarClass, setCarPaintColor, refreshActiveCarModelTransform, resetCar } from './car.js?v=8';
+import { setCameraMode, cycleCameraMode } from './camera.js?v=8';
+import { cycleEnvironment, setTimeOfDay, cycleTimeOfDay, toggleCustomMapFloor } from './world.js?v=8';
+import { unlockAudio, toggleAudioMute, getEngineGear } from './audio.js?v=8';
+import { toggleTraffic } from './ai.js?v=8';
+import { toggleTimeAttack, triggerOrClearPoliceHeat, toggleGhostCar, selectUnderglow, selectFlameStyle } from './arcade.js?v=8';
+import { cycleMinimapMode } from './minimap.js?v=8';
+import { isGameStarted } from './menu.js?v=8';
+import { toggleBloom } from './postfx.js?v=8';
+import { cyclePreference, toggleFps } from './quality.js?v=8';
 
 // =========================================================================
     // 10. KEYBOARD, TOUCH, LIVE TUNING SLIDERS & HUD UPDATER
@@ -66,7 +67,7 @@ import { toggleBloom } from './postfx.js?v=5';
           e.preventDefault();
         }
 
-        if (e.repeat && ['KeyC', 'KeyR', 'KeyM', 'KeyH', 'KeyG', 'KeyL', 'KeyV', 'KeyT', 'KeyN', 'KeyP', 'KeyK', 'KeyO', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(e.code)) {
+        if (e.repeat && ['KeyC', 'KeyR', 'KeyM', 'KeyH', 'KeyG', 'KeyL', 'KeyV', 'KeyT', 'KeyN', 'KeyP', 'KeyK', 'KeyO', 'KeyQ', 'KeyF', 'KeyX', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].includes(e.code)) {
           return;
         }
 
@@ -138,6 +139,12 @@ import { toggleBloom } from './postfx.js?v=5';
             break;
           case 'KeyO':
             toggleBloom();
+            break;
+          case 'KeyQ':
+            cyclePreference();
+            break;
+          case 'KeyF':
+            toggleFps();
             break;
           case 'KeyK':
             triggerOrClearPoliceHeat();
@@ -432,7 +439,7 @@ import { toggleBloom } from './postfx.js?v=5';
           hudGearEl.textContent = 'N';
           hudGearEl.className = 'text-xl sm:text-2xl font-extrabold text-slate-300';
         } else {
-          const gear = Math.min(5, Math.max(1, Math.ceil(kmh / 28)));
+          const gear = getEngineGear().gear;       // the same gear the engine sound is using
           hudGearEl.textContent = `D${gear}`;
           hudGearEl.className = juiceState.isBoosting
             ? 'text-xl sm:text-2xl font-extrabold text-cyan-300'

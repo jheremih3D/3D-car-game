@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=5';
-import { scene, sunLight, handlingState, modelFitState, input, carState, lightingState, juiceState, arcadeState, showToast, resolveModelUrl, computeMeshBoundingBox } from './core.js?v=5';
-import { evaluateCarRampAndGround, resetDynamicProps, resolveCarCollisions } from './collisions.js?v=5';
-import { resetLapTimer } from './effects.js?v=5';
-import { snapCameraImmediately } from './camera.js?v=5';
+import { CONFIG } from './config.js?v=8';
+import { scene, sunLight, handlingState, modelFitState, input, carState, lightingState, juiceState, arcadeState, showToast, resolveModelUrl, computeMeshBoundingBox } from './core.js?v=8';
+import { evaluateCarRampAndGround, resetDynamicProps, resolveCarCollisions } from './collisions.js?v=8';
+import { resetLapTimer } from './effects.js?v=8';
+import { snapCameraImmediately } from './camera.js?v=8';
+import { instantiateCustomCar } from './carlib.js?v=8';
+import { attachPlayerLights } from './lights.js?v=8';
+import { setEngineProfile } from './audio.js?v=8';
 
 // =========================================================================
     // 8. CAR BUILDER, AUTO-NORMALIZED .GLB LOADER & ARCADE PHYSICS
@@ -216,15 +219,46 @@ import { snapCameraImmediately } from './camera.js?v=5';
       return CAR_CLASSES[classKey] || null;
     }
 
-    function setCarClass(classKey, quiet = false) {
+    // Original driving constants, remembered so every car's tune is applied from the same baseline.
+    const BASE_CAR = { ...CONFIG.car };
+
+    /** The real numbers a class + tune produces (also used by the garage's stat bars). */
+    function computeTuned(classKey, tune) {
+      const spec = CAR_CLASSES[classKey] || CAR_CLASSES.gt;
+      const t = { speed: 1, accel: 1, brake: 1, drag: 1, steer: 0, stab: 0, drift: 1, nitro: 1, ...(tune || {}) };
+      return {
+        spec,
+        maxForwardSpeed: spec.maxForwardSpeed * t.speed,
+        acceleration: spec.acceleration * t.accel,
+        brakingForce: BASE_CAR.brakingForce * t.brake,
+        handbrakeForce: BASE_CAR.handbrakeForce * t.brake,
+        rollingResistance: BASE_CAR.rollingResistance * t.drag,
+        nitroSpeedMult: spec.nitroSpeedMult * t.nitro,
+        sensitivity: THREE.MathUtils.clamp(spec.sensitivity + t.steer, 12, 100),
+        stability: THREE.MathUtils.clamp(spec.stability + t.stab, 12, 100),
+        drift: t.drift
+      };
+    }
+
+    function getTunedStats(classKey, tune) {
+      const v = computeTuned(classKey, tune);
+      return { speed: v.maxForwardSpeed, accel: v.acceleration, brake: v.brakingForce, handling: v.sensitivity, grip: v.stability };
+    }
+
+    function setCarClass(classKey, quiet = false, tune = null) {
       const spec = CAR_CLASSES[classKey];
       if (!spec) return;
+      const v = computeTuned(classKey, tune);
 
-      CONFIG.car.maxForwardSpeed = spec.maxForwardSpeed;
-      CONFIG.car.acceleration = spec.acceleration;
-      CONFIG.nitro.speedMultiplier = spec.nitroSpeedMult;
-      handlingState.sensitivity = spec.sensitivity;
-      handlingState.stability = spec.stability;
+      CONFIG.car.maxForwardSpeed = v.maxForwardSpeed;
+      CONFIG.car.acceleration = v.acceleration;
+      CONFIG.car.brakingForce = v.brakingForce;
+      CONFIG.car.handbrakeForce = v.handbrakeForce;
+      CONFIG.car.rollingResistance = v.rollingResistance;
+      CONFIG.nitro.speedMultiplier = v.nitroSpeedMult;
+      handlingState.sensitivity = v.sensitivity;
+      handlingState.stability = v.stability;
+      carState.driftMul = v.drift;
 
       if (carState.rearWing) {
         carState.rearWing.scale.y = spec.wingScaleY;
@@ -236,10 +270,10 @@ import { snapCameraImmediately } from './camera.js?v=5';
       const stabValEl = document.getElementById('val-stability');
       const classValEl = document.getElementById('val-car-class');
 
-      if (sensSlider) sensSlider.value = String(spec.sensitivity);
-      if (stabSlider) stabSlider.value = String(spec.stability);
-      if (sensValEl) sensValEl.textContent = `${spec.sensitivity}%`;
-      if (stabValEl) stabValEl.textContent = `${spec.stability}%`;
+      if (sensSlider) sensSlider.value = String(Math.round(v.sensitivity));
+      if (stabSlider) stabSlider.value = String(Math.round(v.stability));
+      if (sensValEl) sensValEl.textContent = `${Math.round(v.sensitivity)}%`;
+      if (stabValEl) stabValEl.textContent = `${Math.round(v.stability)}%`;
       if (classValEl) classValEl.textContent = spec.label;
 
       document.querySelectorAll('.car-class-btn').forEach((btn) => {
@@ -328,76 +362,38 @@ import { snapCameraImmediately } from './camera.js?v=5';
       }
     }
 
-    /**
-     * Attaches a loaded glTF/GLB car scene into `carState.visualMeshRoot`,
-     * hides the placeholder box car, enables shadows, and auto-normalizes scale
-     * to `CONFIG.model.targetCarLength` (4.4m) so centimeter/millimeter exports fit!
-     */
-    function applyLoadedCarModel(gltfScene, labelName = 'my_car.glb') {
-      if (carState.placeholderCar) {
-        carState.placeholderCar.visible = false;
+    function disablePlaceholderHeadlights() {
+      for (const hl of carState.headlights) {
+        hl.visible = false;
       }
+    }
 
-      if (modelFitState.customModelRoot) {
-        carState.visualMeshRoot.remove(modelFitState.customModelRoot);
-        modelFitState.customModelRoot = null;
-      }
-      // this older loader path has no wheel/paint rigging
-      modelFitState.colliderHalfWidth = undefined;
-      carState.catalogWheels = [];
-      carState.catalogBodyMats = [];
-
-      gltfScene.traverse((child) => {
-        if (child.isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-        }
+    function disposeOwnedMaterials(root) {
+      if (!root) return;
+      const mats = new Set();
+      root.traverse((o) => {
+        if (!o.material) return;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+          if (m && m.userData && m.userData.instanceOwned) mats.add(m);
+        });
       });
-
-      // Measure raw model dimensions at identity transform
-      gltfScene.position.set(0, 0, 0);
-      gltfScene.rotation.set(0, 0, 0);
-      gltfScene.scale.set(1, 1, 1);
-      const rawBox = computeMeshBoundingBox(gltfScene);
-      const rawSize = new THREE.Vector3();
-      const rawCenter = new THREE.Vector3();
-      rawBox.getSize(rawSize);
-      rawBox.getCenter(rawCenter);
-
-      // Center raw mesh horizontally & place tires at y = 0 inside a clean pivot wrapper
-      gltfScene.position.set(-rawCenter.x, -rawBox.min.y, -rawCenter.z);
-
-      const pivotWrapper = new THREE.Group();
-      pivotWrapper.add(gltfScene);
-
-      const maxHorizontalSpan = Math.max(rawSize.x, rawSize.z, 0.001);
-      modelFitState.baseAutoScale = CONFIG.model.autoNormalizeScale
-        ? (CONFIG.model.targetCarLength / maxHorizontalSpan)
-        : 1.0;
-
-      // If model was exported sideways (wider along X than Z), auto-align along +Z
-      if (rawSize.x > rawSize.z * 1.25) {
-        modelFitState.yawOffsetSteps = 1;
-      } else {
-        modelFitState.yawOffsetSteps = 0;
-      }
-
-      modelFitState.customModelRoot = pivotWrapper;
-      carState.visualMeshRoot.add(pivotWrapper);
-
-      refreshActiveCarModelTransform();
-      showToast(`Loaded ${labelName} (Auto-fit to ${CONFIG.model.targetCarLength}m)`);
+      mats.forEach((m) => m.dispose?.());
     }
 
     /**
-     * Installs a car prepared by carlib.js (garage choice): grounded, +Z forward,
-     * already scaled to its real length, wheels rigged for spin + steering.
+     * Installs a car prepared by carlib.js (garage choice or custom .glb):
+     * grounded, +Z forward, scaled to real length, wheels rigged, lights & exhaust fitted.
      */
     function applyPreparedCar(inst, label = 'Car') {
       if (carState.placeholderCar) carState.placeholderCar.visible = false;
+      disablePlaceholderHeadlights();
+
       if (modelFitState.customModelRoot) {
-        carState.visualMeshRoot.remove(modelFitState.customModelRoot);
+        const prev = modelFitState.customModelRoot;
+        carState.visualMeshRoot.remove(prev);
+        disposeOwnedMaterials(prev);
       }
+
       const wrapper = new THREE.Group();
       wrapper.add(inst.root);
       modelFitState.customModelRoot = wrapper;
@@ -409,15 +405,35 @@ import { snapCameraImmediately } from './camera.js?v=5';
       carState.catalogWheelRadius = inst.wheelRadius;
       carState.catalogBodyMats = inst.bodyMats;
       refreshActiveCarModelTransform();
+
+      // Fit twin nitro exhaust flames proportionally to each car's rear track width
+      if (juiceState.flameLeft && juiceState.flameRight) {
+        const exhaustX = THREE.MathUtils.clamp(inst.halfWidth * 0.48, 0.3, 0.65);
+        const exhaustY = THREE.MathUtils.clamp(inst.height * 0.24, 0.28, 0.52);
+        juiceState.flameLeft.position.set(exhaustX, exhaustY, -inst.length * 0.52);
+        juiceState.flameRight.position.set(-exhaustX, exhaustY, -inst.length * 0.52);
+      }
     }
 
-    /** Spins the wheels with speed and turns the front pair with the steering. */
+    /** Unified loader pipeline for any non-catalog .glb car (URL or HUD file picker). */
+    function applyLoadedCarModel(gltfScene, labelName = 'my_car.glb') {
+      const paint = carState.paintHex || '#e11d48';
+      const inst = instantiateCustomCar(gltfScene, paint);
+      applyPreparedCar(inst, labelName);
+      attachPlayerLights(inst);
+      carState.catalogId = null;
+      setEngineProfile(null);
+      if (inst.paintable) setCarPaintColor(paint);
+      showToast(`Loaded ${labelName} (Auto-fit to ${CONFIG.model.targetCarLength}m)`);
+    }
+
+    /** Spins the wheels with speed and turns the front pair with counter-steer drift bias. */
     function updateCarWheelVisuals(dt) {
       const wheels = carState.catalogWheels;
       if (!wheels || wheels.length === 0) return;
       const r = Math.max(0.2, (carState.catalogWheelRadius || 0.33) * (modelFitState.userScalePercent / 100));
       const spin = (carState.speed * dt) / r;
-      const steer = THREE.MathUtils.clamp(carState.steerAngle || 0, -0.5, 0.5);
+      const steer = THREE.MathUtils.clamp((carState.steerAngle || 0) - (carState.slipAngle || 0) * 0.45, -0.55, 0.55);
       for (const w of wheels) {
         w.spin.rotation.x += spin;
         if (w.isFront) w.steer.rotation.y = steer;
@@ -425,12 +441,6 @@ import { snapCameraImmediately } from './camera.js?v=5';
     }
 
     function loadCustomCarModel() {
-      // -----------------------------------------------------------------------
-      // TO CHANGE YOUR CAR MODEL PATH OR FILENAME:
-      // Edit `CONFIG.model.carUrl` at the top of this script (default: './models/my_car.glb').
-      // If your car faces backwards, click "Flip 180°" in the HUD or set:
-      //   `modelFitState.yawOffsetSteps = 2;` (which applies rotation.y = Math.PI)
-      // -----------------------------------------------------------------------
       const resolvedUrl = resolveModelUrl(CONFIG.model.carUrl);
       if (!resolvedUrl) return;
 
@@ -477,6 +487,7 @@ import { snapCameraImmediately } from './camera.js?v=5';
           );
         };
         reader.readAsArrayBuffer(file);
+        fileInput.value = '';
       });
     }
 
@@ -486,6 +497,8 @@ import { snapCameraImmediately } from './camera.js?v=5';
       carState.visualMeshRoot.rotation.set(0, 0, 0);
       carState.speed = 0;
       carState.heading = 0;
+      carState.moveHeading = 0;
+      carState.slipAngle = 0;
       carState.y = 0;
       carState.verticalVel = 0;
       carState.pendingRampLaunchVel = 0;
@@ -504,6 +517,12 @@ import { snapCameraImmediately } from './camera.js?v=5';
       resetDynamicProps();
       resetLapTimer();
       snapCameraImmediately();
+    }
+
+    function wrapAnglePi(angle) {
+      while (angle > Math.PI) angle -= Math.PI * 2;
+      while (angle < -Math.PI) angle += Math.PI * 2;
+      return angle;
     }
 
     function updateCarPhysics(dt) {
@@ -531,10 +550,14 @@ import { snapCameraImmediately } from './camera.js?v=5';
         : cfg.acceleration;
 
       // 1. Throttle, Active Braking, Reverse & Handbrake
+      const rawSteerDir = (input.left ? 1 : 0) - (input.right ? 1 : 0);
       if (input.handbrake && !carState.isAirborne) {
         isBrakingVisual = true;
         if (Math.abs(carState.speed) > 0.1) {
-          const decel = cfg.handbrakeForce * dt;
+          const hbDecelRate = (rawSteerDir !== 0 && carState.speed > 8.0)
+            ? cfg.handbrakeForce * 0.42
+            : cfg.handbrakeForce;
+          const decel = hbDecelRate * dt;
           carState.speed -= Math.sign(carState.speed) * Math.min(Math.abs(carState.speed), decel);
         } else {
           carState.speed = 0;
@@ -554,7 +577,6 @@ import { snapCameraImmediately } from './camera.js?v=5';
           carState.speed = Math.max(-cfg.maxReverseSpeed, carState.speed - cfg.reverseAccel * dt);
         }
       } else {
-        // Smooth coasting drag (plus gentle speed settle if coming off Nitro boost)
         const dragRate = carState.speed > cfg.maxForwardSpeed ? cfg.rollingResistance * 1.8 : cfg.rollingResistance;
         if (Math.abs(carState.speed) > 0.08) {
           const drag = dragRate * dt;
@@ -574,14 +596,12 @@ import { snapCameraImmediately } from './camera.js?v=5';
       const highSpeedDamping = THREE.MathUtils.lerp(0.25, 0.64, stabNorm);
       const turnRadiusFactor = THREE.MathUtils.lerp(3.1, 2.15, sensNorm);
 
-      const rawSteerDir = (input.left ? 1 : 0) - (input.right ? 1 : 0);
       if (rawSteerDir !== 0) {
         carState.steerHoldTime = Math.min(0.35, carState.steerHoldTime + dt);
       } else {
         carState.steerHoldTime = 0;
       }
 
-      // Progressive tap ramp so quick A/D taps make gentle lane adjustments instead of jerking
       const progressiveRamp = rawSteerDir !== 0
         ? THREE.MathUtils.clamp(0.35 + (carState.steerHoldTime / 0.24) * 0.65, 0.35, 1.0)
         : 0;
@@ -596,27 +616,76 @@ import { snapCameraImmediately } from './camera.js?v=5';
         1 - Math.exp(-activeLerpRate * dt)
       );
 
-      // 3. Bicycle Kinematic Yaw Turning (gentle mid-air trim when jumping, crisp turn on asphalt)
-      if (Math.abs(carState.speed) > 0.05) {
+      // 3. True Slip-Angle Drift & Body Yaw Physics (decouples nose `heading` from travel `moveHeading`)
+      const absSpd = Math.abs(carState.speed);
+      const dm = carState.driftMul || 1; // > 1: Drift Spec / Pickup breaks rear traction more easily
+
+      if (absSpd > 0.05) {
         const airControlMult = carState.isAirborne ? 0.22 : 1.0;
-        const hbTurnBoost = (!carState.isAirborne && input.handbrake && Math.abs(carState.speed) > 5.0) ? 1.28 : 1.0;
-        const angularVelocity = (carState.speed / turnRadiusFactor) * Math.tan(carState.steerAngle) * hbTurnBoost * airControlMult;
+        const hbYawBoost = (!carState.isAirborne && input.handbrake && absSpd > 5.0) ? 1.48 : 1.0;
+        const powerOversteer = (!carState.isAirborne && input.forward && Math.abs(carState.slipAngle) > 0.14)
+          ? 1.0 + 0.18 * dm
+          : 1.0;
+
+        const angularVelocity = (carState.speed / turnRadiusFactor)
+          * Math.tan(carState.steerAngle)
+          * hbYawBoost
+          * powerOversteer
+          * airControlMult;
+
         carState.heading += angularVelocity * dt;
       }
 
-      // Detect active tire slip / drifting for skid marks, smoke & tire screech audio
-      const absSpd = Math.abs(carState.speed);
+      if (absSpd < 1.5 || carState.speed < -0.1) {
+        carState.moveHeading = carState.heading;
+        carState.slipAngle = 0;
+      } else if (carState.isAirborne) {
+        carState.slipAngle = wrapAnglePi(carState.heading - carState.moveHeading);
+      } else {
+        let slip = wrapAnglePi(carState.heading - carState.moveHeading);
+        const wantsBreakout = (input.handbrake && absSpd > 5.0)
+          || (absSpd > 15.5 / dm && Math.abs(carState.steerAngle) > 0.20 / dm)
+          || Math.abs(slip) > 0.16;
+
+        let lateralGripRate;
+        if (input.handbrake) {
+          lateralGripRate = THREE.MathUtils.lerp(1.4, 2.7, stabNorm) / dm;
+        } else if (wantsBreakout) {
+          lateralGripRate = THREE.MathUtils.lerp(2.4, 5.4, stabNorm) / dm;
+        } else {
+          lateralGripRate = THREE.MathUtils.lerp(7.5, 14.5, stabNorm);
+        }
+
+        const catchup = 1 - Math.exp(-lateralGripRate * dt);
+        carState.moveHeading = wrapAnglePi(carState.moveHeading + slip * catchup);
+
+        slip = wrapAnglePi(carState.heading - carState.moveHeading);
+        const maxSlipRad = THREE.MathUtils.clamp(0.76 * Math.sqrt(dm), 0.52, 0.96);
+        if (Math.abs(slip) > maxSlipRad) {
+          const clampedSlip = Math.sign(slip) * maxSlipRad;
+          carState.moveHeading = wrapAnglePi(carState.heading - clampedSlip);
+          slip = clampedSlip;
+        }
+        carState.slipAngle = slip;
+
+        if (Math.abs(slip) > 0.15 && !juiceState.isBoosting) {
+          const scrub = Math.sin(Math.abs(slip)) * (input.forward ? 2.4 : 5.8) * dt;
+          carState.speed = Math.max(0, carState.speed - scrub);
+        }
+      }
+
       carState.isDrifting = !carState.isAirborne && (
+        (Math.abs(carState.slipAngle) > 0.14 && absSpd > 4.5) ||
         (input.handbrake && absSpd > 3.5) ||
-        (absSpd > 16.5 && Math.abs(carState.steerAngle) > 0.19) ||
         (isBrakingVisual && absSpd > 15.0)
       );
 
-      // 4. Integrate Horizontal Position + Vertical Ramp & Jump Physics
-      const forwardX = Math.sin(carState.heading);
-      const forwardZ = Math.cos(carState.heading);
-      carState.group.position.x += forwardX * carState.speed * dt;
-      carState.group.position.z += forwardZ * carState.speed * dt;
+      // 4. Integrate Horizontal Position along actual travel vector (`moveHeading`)
+      // while orienting visual chassis to `heading`
+      const velX = Math.sin(carState.moveHeading);
+      const velZ = Math.cos(carState.moveHeading);
+      carState.group.position.x += velX * carState.speed * dt;
+      carState.group.position.z += velZ * carState.speed * dt;
       carState.group.rotation.y = carState.heading;
 
       evaluateCarRampAndGround(dt);
@@ -624,9 +693,14 @@ import { snapCameraImmediately } from './camera.js?v=5';
       // 5. Resolve Collisions with Walls, Pillars, Ramp Edges, Cones & Barrels
       resolveCarCollisions(dt);
 
-      // 6. Visual Wheel Spin, Chassis Roll/Pitch (including Ramp & Mid-Air Attitude) & Brake Lights
-      carState.frontLeftPivot.rotation.y = carState.steerAngle;
-      carState.frontRightPivot.rotation.y = carState.steerAngle;
+      // 6. Visual Wheel Spin, Counter-Steer Front Wheels, Chassis Roll/Pitch & Brake Lights
+      const visualFrontWheelAngle = THREE.MathUtils.clamp(
+        carState.steerAngle - carState.slipAngle * 0.45,
+        -0.58,
+        0.58
+      );
+      carState.frontLeftPivot.rotation.y = visualFrontWheelAngle;
+      carState.frontRightPivot.rotation.y = visualFrontWheelAngle;
 
       carState.wheelRotation += (carState.speed * dt) / 0.38;
       for (const wheel of carState.wheelMeshes) {
@@ -636,7 +710,8 @@ import { snapCameraImmediately } from './camera.js?v=5';
       carState.impactJoltPitch = THREE.MathUtils.lerp(carState.impactJoltPitch, 0, 1 - Math.exp(-10 * dt));
       carState.impactJoltRoll = THREE.MathUtils.lerp(carState.impactJoltRoll, 0, 1 - Math.exp(-10 * dt));
 
-      const targetBodyRoll = carState.steerAngle * speedRatio * 0.07 + carState.impactJoltRoll;
+      const lateralLean = (carState.steerAngle * 0.065 + carState.slipAngle * 0.09) * speedRatio;
+      const targetBodyRoll = THREE.MathUtils.clamp(lateralLean, -0.11, 0.11) + carState.impactJoltRoll;
       const accelPitch = carState.isAirborne ? 0 : (isBrakingVisual ? 0.02 : (input.forward ? -0.014 : 0));
       const targetBodyPitch = accelPitch + carState.rampSlopePitch + carState.impactJoltPitch;
       carState.visualMeshRoot.rotation.z = THREE.MathUtils.lerp(carState.visualMeshRoot.rotation.z, targetBodyRoll, 1 - Math.exp(-10 * dt));
@@ -655,4 +730,4 @@ import { snapCameraImmediately } from './camera.js?v=5';
       sunLight.target.position.copy(carState.group.position);
     }
 
-export { buildCar, setCarClass, getCarClassSpec, setCarPaintColor, refreshActiveCarModelTransform, applyLoadedCarModel, applyPreparedCar, updateCarWheelVisuals, loadCustomCarModel, initLocalCarGlbPicker, resetCar, updateCarPhysics };
+export { buildCar, setCarClass, getCarClassSpec, getTunedStats, setCarPaintColor, refreshActiveCarModelTransform, applyLoadedCarModel, applyPreparedCar, updateCarWheelVisuals, loadCustomCarModel, initLocalCarGlbPicker, resetCar, updateCarPhysics };

@@ -1,16 +1,22 @@
-import { unlockAudio } from './audio.js?v=5';
-import { input } from './core.js?v=5';
-import { openGarage } from './garage.js?v=5';
+import { unlockAudio } from './audio.js?v=8';
+import { input } from './core.js?v=8';
+import { openGarage } from './garage.js?v=8';
 
 // =========================================================================
 // TITLE SCREEN -> GARAGE -> GAME.
 // "PLAY NOW" opens the car-selection garage; the game accepts driving input
 // only after a car has been chosen (and never while the garage is open).
 // =========================================================================
-const menuState = { started: false, blocked: false, titleDone: false };
+const menuState = { started: false, blocked: false, titleDone: false, photo: false };
 
 function isGameStarted() {
-  return menuState.started && !menuState.blocked;
+  return menuState.started && !menuState.blocked && !menuState.photo;
+}
+
+/** Photo mode freezes driving input (but keeps rendering). */
+function setPhotoMode(on) {
+  menuState.photo = on;
+  if (on) Object.keys(input).forEach((k) => { input[k] = false; });
 }
 
 function markStarted() {
@@ -61,4 +67,4 @@ function isInputBlocked() {
   return menuState.blocked;
 }
 
-export { initMenu, isGameStarted, isInputBlocked, markStarted, setInputBlocked };
+export { initMenu, isGameStarted, isInputBlocked, markStarted, setInputBlocked, setPhotoMode };

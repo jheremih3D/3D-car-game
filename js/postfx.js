@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, camera, renderer, showToast } from './core.js?v=5';
+import { scene, camera, renderer, showToast } from './core.js?v=8';
 
 // =========================================================================
 // POST-PROCESSING: neon bloom glow (loaded lazily, with a safe fallback)
@@ -8,6 +8,8 @@ const STORE_KEY = 'car3d.bloom';
 
 const fx = {
   enabled: false,
+  mode: 'full',            // from the quality tier: 'off' | 'lite' | 'full'
+  built: null,             // mode the current composer was built for
   composer: null,
   bloom: null,
   building: false,
@@ -35,12 +37,27 @@ function savePreference() {
 function syncButton() {
   const btn = document.getElementById('btn-bloom');
   if (!btn) return;
-  btn.textContent = fx.enabled ? 'Glow FX: ON' : 'Glow FX: OFF';
-  btn.classList.toggle('active', fx.enabled);
+  const on = fx.enabled && fx.mode !== 'off';
+  btn.textContent = !fx.enabled ? 'Glow FX: OFF' : on ? 'Glow FX: ON' : 'Glow FX: paused (low quality)';
+  btn.classList.toggle('active', on);
+}
+
+function isActive() {
+  return fx.enabled && fx.mode !== 'off';
+}
+
+function disposeComposer() {
+  if (fx.composer) {
+    try { fx.composer.dispose(); } catch (e) { /* ignore */ }
+    try { fx.composer.renderTarget1.dispose(); fx.composer.renderTarget2.dispose(); } catch (e) { /* ignore */ }
+  }
+  fx.composer = null;
+  fx.bloom = null;
+  fx.built = null;
 }
 
 async function buildComposer() {
-  if (fx.composer || fx.building || fx.failed) return;
+  if (fx.composer || fx.building || fx.failed || fx.mode === 'off') return;
   fx.building = true;
   try {
     const [
@@ -61,7 +78,7 @@ async function buildComposer() {
     // Multisampled HDR target keeps edges smooth while bloom runs
     const target = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, {
       type: THREE.HalfFloatType,
-      samples: 4
+      samples: fx.mode === 'full' ? 4 : 2
     });
 
     const composer = new EffectComposer(renderer, target);
@@ -80,6 +97,7 @@ async function buildComposer() {
 
     fx.bloom = bloom;
     fx.composer = composer;
+    fx.built = fx.mode;
   } catch (err) {
     console.warn('Glow FX unavailable, using standard rendering.', err);
     fx.failed = true;
@@ -103,14 +121,14 @@ function initPostFX() {
     fx.composer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  if (fx.enabled) buildComposer();
+  if (isActive()) buildComposer();
 }
 
 function toggleBloom() {
   fx.enabled = !fx.enabled;
   savePreference();
   syncButton();
-  if (fx.enabled) buildComposer();
+  if (isActive()) buildComposer();
   showToast(fx.enabled ? 'Glow FX: ON' : 'Glow FX: OFF');
 }
 
@@ -128,12 +146,25 @@ function applyBloomPreset(preset) {
 }
 
 /** Drop-in replacement for renderer.render(scene, camera). */
+/** Called by the quality system: 'off' | 'lite' (no MSAA) | 'full'. */
+function setBloomMode(mode, pixelRatio) {
+  const changed = fx.mode !== mode;
+  fx.mode = mode;
+  if (fx.composer && pixelRatio) {
+    fx.composer.setPixelRatio(pixelRatio);
+    fx.composer.setSize(window.innerWidth, window.innerHeight);
+  }
+  if (changed && fx.composer && fx.built !== mode) disposeComposer();
+  if (isActive()) buildComposer();
+  syncButton();
+}
+
 function renderFrame() {
-  if (fx.enabled && fx.composer) {
+  if (isActive() && fx.composer) {
     fx.composer.render();
   } else {
     renderer.render(scene, camera);
   }
 }
 
-export { initPostFX, toggleBloom, applyBloomPreset, renderFrame };
+export { initPostFX, toggleBloom, applyBloomPreset, setBloomMode, renderFrame };

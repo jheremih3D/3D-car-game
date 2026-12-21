@@ -572,3 +572,57 @@
       font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
       color: rgba(148, 163, 184, 0.7); pointer-events: none;
     }
+
+    #fps-counter {
+      position: fixed; top: 4.2rem; left: 50%; transform: translateX(-50%); z-index: 8;
+      padding: 0.15rem 0.6rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+      color: #a7f3d0; background: rgba(2, 6, 23, 0.7); border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 999px; pointer-events: none;
+    }
+
+    /* ===================================================================
+       PHOTO MODE
+       =================================================================== */
+    #photo-layer { position: fixed; inset: 0; z-index: 40; display: none; }
+    #photo-layer.is-open { display: block; }
+    #photo-surface { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+    #photo-surface:active { cursor: grabbing; }
+    body.photo-on #hud-root, body.photo-on #hud-arcade-center, body.photo-on #speed-lines,
+    body.photo-on #police-flash, body.photo-on #fps-counter { display: none !important; }
+    #photo-hint {
+      position: absolute; top: 0.9rem; left: 50%; transform: translateX(-50%);
+      padding: 0.35rem 0.9rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; color: #e2e8f0;
+      background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 999px;
+      pointer-events: none; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    #photo-hint b { color: #67e8f9; }
+    #photo-panel {
+      position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%);
+      width: min(94vw, 46rem); display: flex; flex-direction: column; gap: 0.6rem;
+      padding: 0.75rem 1rem; color: #e2e8f0;
+      background: rgba(10, 14, 34, 0.82); border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 16px;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    }
+    .photo-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1.1rem; align-items: center; justify-content: center; }
+    .photo-row label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; }
+    .photo-row input[type=range] { width: 7.5rem; accent-color: #22d3ee; }
+    .photo-row label span { min-width: 3.1rem; color: #67e8f9; text-align: right; text-transform: none; letter-spacing: 0; }
+    .photo-tod { display: flex; gap: 0.3rem; }
+    .photo-tod button, .photo-exit {
+      padding: 0.4rem 0.8rem; font: inherit; font-size: 0.74rem; font-weight: 700; color: #e2e8f0; cursor: pointer;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 10px;
+    }
+    .photo-tod button.active { color: #fff; border-color: #22d3ee; background: rgba(34, 211, 238, 0.2); }
+    .photo-check { cursor: pointer; }
+    .photo-check input { accent-color: #22d3ee; }
+    .photo-shoot {
+      padding: 0.55rem 1.5rem; font: inherit; font-size: 0.9rem; font-weight: 800; font-style: italic; letter-spacing: 0.08em;
+      color: #fff; cursor: pointer; background: #070b1e; border: 2px solid #22d3ee; border-radius: 12px;
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.8), 0 0 18px rgba(34, 211, 238, 0.5);
+    }
+    .photo-shoot:hover { transform: scale(1.04); }
+    #photo-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+    #photo-flash.go { animation: photoFlash 0.35s ease-out; }
+    @keyframes photoFlash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+    .garage-rev { color: #67e8f9; background: rgba(34, 211, 238, 0.1); border-color: rgba(34, 211, 238, 0.45); }
+    .garage-rev:hover { background: rgba(34, 211, 238, 0.22); }
