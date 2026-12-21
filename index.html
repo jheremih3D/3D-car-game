@@ -659,7 +659,23 @@
       <span class="credit-line" aria-hidden="true"></span>
     </div>
   </div>
+</div>
+  </div>
 
+  <script>
+    window.addEventListener('error', (e) => {
+      const hint = document.querySelector('.menu-hint');
+      if (hint) hint.textContent = `Startup error: ${e.message || 'check console'}`;
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      const hint = document.querySelector('.menu-hint');
+      const reason = e.reason && e.reason.message ? e.reason.message : String(e.reason || 'promise error');
+      if (hint) hint.textContent = `Startup error: ${reason}`;
+    });
+  </script>
+
+  <script type="module" src="./js/main.js?v=8"></script>
+</body></html>
   <script type="module" src="./js/main.js?v=8"></script>
 
 </body></html>
