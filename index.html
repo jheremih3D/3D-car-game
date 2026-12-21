@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>3D CAR · by Jheremih</title>
   <!--
     ===========================================================================
@@ -50,7 +50,7 @@
   </script>
 
   <!-- Custom HUD styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=8">
+  <link rel="stylesheet" href="./css/styles.css?v=9">
   <!-- Tailwind CSS (precompiled from src/tailwind-input.css; rebuild with `npm run build:css`) -->
   <link rel="stylesheet" href="./css/tailwind.css?v=8">
 </head>
@@ -119,10 +119,10 @@
   <div id="hud-root" class="fixed inset-0 pointer-events-none flex flex-col justify-between p-4 sm:p-6 z-10">
 
     <!-- Top Row: Minimal Retractable Controls Bar (Left) & Minimal Action Bar (Right) -->
-    <div class="flex flex-wrap items-start justify-between gap-3">
+    <div id="hud-top-row" class="flex flex-wrap items-start justify-between gap-3">
 
       <!-- Left Stack: Compact Toggle Pill + Retractable Controls / Garage / Tuning Drawer -->
-      <div class="flex flex-col gap-2 max-w-xs w-72 pointer-events-auto">
+      <div id="hud-top-left" class="flex flex-col gap-2 max-w-xs w-72 pointer-events-auto">
         <div class="hud-panel rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -287,7 +287,7 @@
       </div>
 
       <!-- Right Stack: Compact Top Bar (Map, Camera, Extras Toggle) + Retractable Extras Drawer -->
-      <div class="flex flex-col items-end gap-2 pointer-events-auto">
+      <div id="hud-top-right" class="flex flex-col items-end gap-2 pointer-events-auto">
 
         <!-- Minimal Top-Right Pill Bar -->
         <div class="flex flex-wrap items-center justify-end gap-2">
@@ -308,14 +308,14 @@
             <strong id="hud-camera-name" class="text-sky-400">Cockpit (1st Person)</strong>
           </button>
 
-          <button id="btn-toggle-right-drawer" type="button" aria-expanded="true" class="hud-panel hover:bg-slate-800/80 active:scale-95 transition-all rounded-xl px-3.5 py-2 flex items-center gap-1.5 text-xs font-bold text-slate-200 cursor-pointer" title="Click or press G to expand/retract Cameras, .GLB Loaders, Lap Timer &amp; Tools">
+          <button id="btn-toggle-right-drawer" type="button" aria-expanded="false" class="hud-panel hover:bg-slate-800/80 active:scale-95 transition-all rounded-xl px-3.5 py-2 flex items-center gap-1.5 text-xs font-bold text-slate-200 cursor-pointer" title="Click or press G to expand/retract Cameras, .GLB Loaders, Lap Timer &amp; Tools">
             <span>Extras</span>
-            <span id="right-drawer-arrow" class="text-sky-400 transition-transform duration-200" style="transform: rotate(180deg);">▾</span>
+            <span id="right-drawer-arrow" class="text-sky-400 transition-transform duration-200">▾</span>
           </button>
         </div>
 
         <!-- Retractable Right Extras Drawer (Collapsed by default) -->
-        <div id="right-drawer" class="hud-panel rounded-2xl p-3.5 w-72 space-y-3">
+        <div id="right-drawer" class="hidden hud-panel rounded-2xl p-3.5 w-72 space-y-3">
 
           <!-- Camera Quick-Select Pills (1 - 6) -->
           <div>
@@ -426,10 +426,10 @@
     </div>
 
     <!-- Bottom Row: Minimap Radar, Touch Controls (Mobile/Tablet) & Speedometer -->
-    <div class="flex items-end justify-between gap-4">
+    <div id="hud-bottom-row" class="flex items-end justify-between gap-4">
 
       <!-- Left Bottom Stack: Corner Minimap Radar + Mobile Touch Steering -->
-      <div class="flex flex-col items-start gap-2.5">
+      <div id="hud-bottom-left" class="flex flex-col items-start gap-2.5">
         <!-- Heading-Up Corner Minimap Radar (Click or press N to cycle zoom / hide) -->
         <div id="minimap-panel" class="hud-panel rounded-2xl p-1.5 pointer-events-auto cursor-pointer hover:border-sky-400/40 transition-all" title="Click or press N to cycle Radar Zoom (125m / 240m / Hide)">
           <div class="relative w-28 h-28 sm:w-36 sm:h-36 rounded-xl overflow-hidden bg-slate-950/80">
@@ -444,7 +444,7 @@
         </div>
 
         <!-- Mobile Touch Steering (Visible on touch/small screens) -->
-        <div class="flex gap-2.5 pointer-events-auto md:hidden">
+        <div id="hud-touch-steer" class="flex gap-2.5 pointer-events-auto md:hidden">
           <button id="touch-left" type="button" aria-label="Steer Left" class="touch-btn w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-white">
             ◀
           </button>
@@ -523,7 +523,7 @@
       </div>
 
       <!-- Mobile Touch Pedals (Visible on touch/small screens) -->
-      <div class="flex gap-2 pointer-events-auto md:hidden">
+      <div id="hud-touch-pedals" class="flex gap-2 pointer-events-auto md:hidden">
         <button id="touch-nitro" type="button" class="touch-btn px-3 h-14 rounded-2xl flex items-center justify-center text-xs font-bold uppercase tracking-wider text-cyan-300">
           NOS
         </button>
@@ -650,7 +650,7 @@
       </div>
     </div>
 
-    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 8</div>
+    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 9</div>
 
     <!-- Creator credit: animated letter-by-letter on load -->
     <div class="menu-credit" aria-label="Created by Jheremih">
