@@ -5,29 +5,18 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      height: 100dvh;
       overflow: hidden;
-      overscroll-behavior: none;
       background-color: #0f172a;
       font-family: 'Inter', sans-serif;
       user-select: none;
       -webkit-user-select: none;
-      -webkit-touch-callout: none;
     }
 
     #canvas-container {
       width: 100%;
       height: 100%;
-      height: 100dvh;
       position: fixed;
       inset: 0;
-      overflow: hidden;
-    }
-
-    #canvas-container canvas {
-      display: block;
-      width: 100% !important;
-      height: 100% !important;
     }
 
     canvas {
@@ -76,15 +65,10 @@
     }
 
     .touch-btn {
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.65);
       backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      touch-action: none;
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-      -webkit-tap-highlight-color: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      touch-action: manipulation;
     }
     .touch-btn:active, .touch-btn.active {
       background: rgba(56, 189, 248, 0.45);
@@ -643,227 +627,27 @@
     .garage-rev { color: #67e8f9; background: rgba(34, 211, 238, 0.1); border-color: rgba(34, 211, 238, 0.45); }
     .garage-rev:hover { background: rgba(34, 211, 238, 0.22); }
 
-    /* ===================================================================
-       MOBILE & TOUCH RESPONSIVE LAYOUT (iPhone / Android Portrait & Landscape)
-       Prevents horizontal overflow so iOS Safari never zooms out the 3D canvas.
-       =================================================================== */
-    @media (max-width: 767px) {
-      #hud-root {
-        width: 100%;
-        max-width: 100vw;
-        height: 100dvh;
-        overflow: hidden;
-        padding:
-          max(0.55rem, env(safe-area-inset-top))
-          max(0.6rem, env(safe-area-inset-right))
-          max(0.75rem, env(safe-area-inset-bottom))
-          max(0.6rem, env(safe-area-inset-left)) !important;
-      }
-
-      /* Compact top bar so the road stays wide open */
-      #hud-top-row {
-        gap: 0.4rem !important;
-        width: 100%;
-      }
-      #hud-top-left {
-        width: 100% !important;
-        max-width: 100% !important;
-      }
-      #hud-top-left > .hud-panel:first-child {
-        padding: 0.4rem 0.65rem !important;
-        border-radius: 0.9rem !important;
-      }
-      #hud-top-right {
-        width: 100%;
-        align-items: stretch !important;
-      }
-      #hud-top-right > div:first-child {
-        width: 100%;
-        justify-content: space-between !important;
-        gap: 0.35rem !important;
-        flex-wrap: nowrap !important;
-      }
-      #btn-map, #btn-camera, #btn-toggle-right-drawer {
-        padding: 0.4rem 0.55rem !important;
-        font-size: 0.68rem !important;
-        border-radius: 0.75rem !important;
-        min-width: 0;
-      }
-      #btn-map strong, #btn-camera strong {
-        max-width: 7.2rem;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      /* Drawers float cleanly within viewport width */
-      #left-drawer, #right-drawer {
-        width: 100% !important;
-        max-width: calc(100vw - 1.2rem) !important;
-        max-height: calc(100dvh - 18rem) !important;
-      }
-
-      /* 2-row Mobile Bottom Grid:
-         Row 1: Compact Radar (left) + Compact Speedometer (right)
-         Row 2: Left/Right Steering (bottom-left) + 2x2 Pedal Pad (bottom-right) */
-      #hud-bottom-row {
-        display: grid !important;
-        grid-template-columns: auto 1fr;
-        grid-template-rows: auto auto;
-        grid-template-areas:
-          "radar speed"
-          "steer pedals";
-        align-items: end;
-        gap: 0.5rem 0.55rem !important;
-        width: 100%;
-        max-width: 100%;
-      }
-
-      /* Flatten #hud-bottom-left so radar and steer buttons sit in their own grid areas */
-      #hud-bottom-left {
-        display: contents !important;
-      }
-
-      #minimap-panel {
-        grid-area: radar;
-        justify-self: start;
-        padding: 0.25rem !important;
-        border-radius: 0.9rem !important;
-      }
-      #minimap-panel > div {
-        width: 5.2rem !important;
-        height: 5.2rem !important;
-      }
-
-      #hud-speed-card {
-        grid-area: speed;
-        justify-self: end;
-        margin-left: 0 !important;
-        padding: 0.45rem 0.7rem !important;
-        border-radius: 0.95rem !important;
-        gap: 0.35rem !important;
-      }
-      #hud-speed-card .speedo {
-        width: 4.8rem !important;
-        height: 4.8rem !important;
-      }
-      #hud-speed-card .speedo-number {
-        font-size: 1.05rem !important;
-      }
-      #hud-speed-card .speedo-unit {
-        font-size: 0.45rem !important;
-      }
-      #hud-speed-card #hud-gear,
-      #hud-speed-card #hud-props-hit {
-        font-size: 1rem !important;
-      }
-
-      /* Left thumb steering pad */
-      #hud-touch-steer {
-        grid-area: steer;
-        justify-self: start;
-        align-self: end;
-        gap: 0.5rem !important;
-      }
-      #hud-touch-steer .touch-btn {
-        width: 3.75rem !important;
-        height: 3.75rem !important;
-        font-size: 1.35rem !important;
-        border-radius: 1rem !important;
-      }
-
-      /* Right thumb 2x2 pedal pad: NOS + HB on top, BRK + GAS on bottom */
-      #hud-touch-pedals {
-        grid-area: pedals;
-        justify-self: end;
-        align-self: end;
-        display: grid !important;
-        grid-template-columns: repeat(2, 3.6rem);
-        grid-template-rows: 2.35rem 3.75rem;
-        gap: 0.4rem !important;
-      }
-      #hud-touch-pedals .touch-btn {
-        width: 100% !important;
-        height: 100% !important;
-        padding: 0 !important;
-        border-radius: 0.9rem !important;
-        font-size: 0.75rem !important;
-      }
-
-      /* Keep Arcade center cards clear of top bar */
-      #hud-arcade-center {
-        top: 6.2rem !important;
-        width: min(14.5rem, calc(100vw - 2rem)) !important;
-      }
-
-      /* Title screen & garage fit mobile dvh cleanly */
-      #start-menu, #garage {
-        height: 100dvh;
-        overflow-x: hidden;
-      }
-      .menu-controls {
-        display: none;
-      }
-    }
-
-    /* Landscape Phone Mode (short & wide touch screens) */
-    @media (max-height: 500px) and (pointer: coarse) {
-      #hud-root {
-        padding:
-          max(0.35rem, env(safe-area-inset-top))
-          max(0.75rem, env(safe-area-inset-right))
-          max(0.45rem, env(safe-area-inset-bottom))
-          max(0.75rem, env(safe-area-inset-left)) !important;
-      }
-      #hud-top-row {
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-      }
-      #hud-top-left {
-        width: auto !important;
-      }
-      #hud-top-right {
-        width: auto !important;
-      }
-      #hud-top-right > div:first-child {
-        width: auto !important;
-      }
-      #hud-bottom-row {
-        display: grid !important;
-        grid-template-columns: auto 1fr auto;
-        grid-template-rows: auto;
-        grid-template-areas: "steer speed pedals";
-        align-items: end;
-        gap: 0.5rem !important;
-      }
-      #hud-bottom-left {
-        display: contents !important;
-      }
-      #minimap-panel {
-        display: none !important;
-      }
-      #hud-speed-card {
-        grid-area: speed;
-        justify-self: center !important;
-        padding: 0.3rem 0.6rem !important;
-      }
-      #hud-speed-card .speedo {
-        width: 4rem !important;
-        height: 4rem !important;
-      }
-      #hud-touch-steer {
-        grid-area: steer;
-      }
-      #hud-touch-pedals {
-        grid-area: pedals;
-        display: grid !important;
-        grid-template-columns: repeat(2, 3.5rem);
-        grid-template-rows: 2.1rem 3.4rem;
-        gap: 0.35rem !important;
-      }
-      #hud-touch-pedals .touch-btn {
-        width: 100% !important;
-        height: 100% !important;
-        padding: 0 !important;
-      }
-    }
+/* ===== Touch screens and narrow windows ===== */
+#canvas-container { touch-action: none; }
+.touch-group { display: none; }
+.touch-btn { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+@media (pointer: coarse), (max-width: 767px) {
+  .touch-group { position: fixed; bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); gap: 0.6rem; z-index: 12; }
+  .touch-steer { display: flex; left: calc(0.75rem + env(safe-area-inset-left, 0px)); }
+  .touch-pedals { display: grid; grid-template-columns: 4rem 4rem; right: calc(0.75rem + env(safe-area-inset-right, 0px)); }
+  .touch-group .touch-btn { width: 4rem; height: 4rem; padding: 0; }
+  #minimap-panel { display: none; }
+  #hud-speed-card { position: fixed; left: 50%; bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%) scale(0.65); transform-origin: bottom center; margin: 0; }
+  #left-drawer, #right-drawer { max-height: calc(100vh - 11rem) !important; max-height: calc(100dvh - 11rem) !important; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #hud-speed-card { bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+  .menu-chips, .menu-controls { display: none; }
+}
+@media (pointer: coarse) { .menu-hint, .menu-controls { display: none; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px), (max-width: 767px) and (orientation: landscape) and (max-height: 500px) {
+  #hud-speed-card { left: auto; right: calc(0.75rem + env(safe-area-inset-right, 0px)); top: 4.5rem; bottom: auto;
+    transform: scale(0.55); transform-origin: top right; }
+  #right-drawer { position: relative; z-index: 13; }
+}

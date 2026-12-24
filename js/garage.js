@@ -1,17 +1,17 @@
-import * as THREE from 'three';
-import { CONFIG } from './config.js?v=8';
-import { carState, showToast } from './core.js?v=8';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from '../vendor/three/three.module.js';
+import { CONFIG } from './config.js?v=10';
+import { carState, showToast } from './core.js?v=10';
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import {
   CAR_CATALOG, PAINT_SWATCHES, getEntry, isModelReady, loadCatalogModel, preloadCatalog,
   instantiateCatalogCar, instantiateCustomCar, paintInstance
-} from './carlib.js?v=8';
-import { applyPreparedCar, setCarClass, setCarPaintColor, getCarClassSpec, getTunedStats } from './car.js?v=8';
-import { refreshTrafficModels, recolorTraffic } from './ai.js?v=8';
-import { markStarted, setInputBlocked } from './menu.js?v=8';
-import { prewarm } from './quality.js?v=8';
-import { setEngineProfile, previewRev } from './audio.js?v=8';
-import { attachPlayerLights } from './lights.js?v=8';
+} from './carlib.js?v=10';
+import { applyPreparedCar, setCarClass, setCarPaintColor, getCarClassSpec, getTunedStats } from './car.js?v=10';
+import { refreshTrafficModels, recolorTraffic } from './ai.js?v=10';
+import { markStarted, setInputBlocked } from './menu.js?v=10';
+import { prewarm } from './quality.js?v=10';
+import { setEngineProfile, previewRev } from './audio.js?v=10';
+import { attachPlayerLights } from './lights.js?v=10';
 
 // =========================================================================
 // GARAGE: pick a car, paint it, or bring your own .glb. Opens after PLAY NOW
@@ -74,7 +74,7 @@ async function ensurePreview() {
     const scene = new THREE.Scene();
 
     try {
-      const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+      const { RoomEnvironment } = await import('../vendor/three/addons/environments/RoomEnvironment.js');
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     } catch (e) {

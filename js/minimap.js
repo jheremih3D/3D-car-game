@@ -1,5 +1,5 @@
-import { carState, collisionState, aiState, minimapState, envState, juiceState, arcadeState, showToast } from './core.js?v=8';
-import { ENVIRONMENTS } from './world.js?v=8';
+import { carState, collisionState, aiState, minimapState, envState, juiceState, arcadeState, showToast } from './core.js?v=10';
+import { ENVIRONMENTS } from './world.js?v=10';
 
 // =========================================================================
     // 6C. HEADING-UP CORNER MINIMAP RADAR

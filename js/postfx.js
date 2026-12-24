@@ -1,5 +1,5 @@
-import * as THREE from 'three';
-import { scene, camera, renderer, showToast } from './core.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { scene, camera, renderer, showToast } from './core.js?v=10';
 
 // =========================================================================
 // POST-PROCESSING: neon bloom glow (loaded lazily, with a safe fallback)
@@ -66,10 +66,10 @@ async function buildComposer() {
       { UnrealBloomPass },
       { OutputPass }
     ] = await Promise.all([
-      import('three/addons/postprocessing/EffectComposer.js'),
-      import('three/addons/postprocessing/RenderPass.js'),
-      import('three/addons/postprocessing/UnrealBloomPass.js'),
-      import('three/addons/postprocessing/OutputPass.js')
+      import('../vendor/three/addons/postprocessing/EffectComposer.js'),
+      import('../vendor/three/addons/postprocessing/RenderPass.js'),
+      import('../vendor/three/addons/postprocessing/UnrealBloomPass.js'),
+      import('../vendor/three/addons/postprocessing/OutputPass.js')
     ]);
 
     const size = renderer.getSize(new THREE.Vector2());

@@ -1,17 +1,17 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=8';
-import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=8';
-import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=8';
-import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=8';
-import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=8';
-import { resetArcadeForMapSwitch } from './arcade.js?v=8';
-import { clearSkidMarks } from './effects.js?v=8';
-import { resetCar } from './car.js?v=8';
-import { applySkyPreset } from './sky.js?v=8';
-import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=8';
-import { prewarm } from './quality.js?v=8';
-import { applyBloomPreset } from './postfx.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { CONFIG } from './config.js?v=10';
+import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=10';
+import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=10';
+import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=10';
+import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=10';
+import { resetArcadeForMapSwitch } from './arcade.js?v=10';
+import { clearSkidMarks } from './effects.js?v=10';
+import { resetCar } from './car.js?v=10';
+import { applySkyPreset } from './sky.js?v=10';
+import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=10';
+import { prewarm } from './quality.js?v=10';
+import { applyBloomPreset } from './postfx.js?v=10';
 
 // =========================================================================
     // 7. MULTI-ENVIRONMENT BUILDER, CURBS, GRANDSTANDS & TIME-OF-DAY LIGHTING
@@ -110,9 +110,8 @@ import { applyBloomPreset } from './postfx.js?v=8';
       scene.environmentIntensity = preset.envIntensity;
       renderer.toneMappingExposure = preset.exposure;
 
-      const usePlaceholderLights = Boolean(carState.placeholderCar && carState.placeholderCar.visible);
       for (const hl of carState.headlights) {
-        hl.visible = usePlaceholderLights && Boolean(preset.headlightsOn);
+        hl.visible = Boolean(preset.headlightsOn);
       }
 
       const todLabel = document.getElementById('val-tod-name');
@@ -565,47 +564,15 @@ import { applyBloomPreset } from './postfx.js?v=8';
       }
     }
 
-    function disposeWorldGroup(group) {
-      const geometries = new Set();
-      const materials = new Set();
-      const textures = new Set();
-      const texKeys = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap'];
-
-      while (group.children.length > 0) {
-        const child = group.children[0];
-        group.remove(child);
-
-        // Preserve user-uploaded custom .glb map scene so switching away and back keeps it intact
-        if (child === envState.customWorldScene) continue;
-        if (child.userData && child.userData.keepAlive) continue;
-
-        child.traverse((obj) => {
-          if (obj.geometry) geometries.add(obj.geometry);
-          if (obj.material) {
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            for (const m of mats) {
-              if (!m || (m.userData && m.userData.shared)) continue;
-              materials.add(m);
-              for (const k of texKeys) {
-                if (m[k] && m[k].isTexture) textures.add(m[k]);
-              }
-            }
-          }
-        });
-      }
-
-      textures.forEach((t) => t.dispose());
-      materials.forEach((m) => m.dispose());
-      geometries.forEach((g) => g.dispose());
-    }
-
     function switchEnvironment(index, showNotification = true) {
       envState.currentIndex = ((index % ENVIRONMENTS.length) + ENVIRONMENTS.length) % ENVIRONMENTS.length;
       envState.fallbackGroundMesh = null;
 
-      // Clear AI traffic first (preserving cached carlib GLBs), then dispose previous world buffers & textures
+      // Clear previous world meshes, traffic, tire skid marks & colliders
+      while (envState.worldGroup.children.length > 0) {
+        envState.worldGroup.remove(envState.worldGroup.children[0]);
+      }
       clearTraffic();
-      disposeWorldGroup(envState.worldGroup);
       clearWorldColliders();
       clearSkidMarks();
 

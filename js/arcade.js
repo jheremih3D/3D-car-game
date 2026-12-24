@@ -1,9 +1,9 @@
-import * as THREE from 'three';
-import { scene, carState, collisionState, aiState, cameraState, juiceState, arcadeState, showToast } from './core.js?v=8';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=8';
-import { playCollisionSound, playArcadeChime } from './audio.js?v=8';
-import { resetCar } from './car.js?v=8';
-import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { scene, carState, collisionState, aiState, cameraState, juiceState, arcadeState, showToast } from './core.js?v=10';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=10';
+import { playCollisionSound, playArcadeChime } from './audio.js?v=10';
+import { resetCar } from './car.js?v=10';
+import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js?v=10';
 
 // =========================================================================
     // 6D. ARCADE HOOKS: COMBOS, TIME-ATTACK, POLICE PURSUIT, GHOST & GARAGE
@@ -49,6 +49,29 @@ import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js
     let currentLapFrames = [];
     let bestLapFrames = [];
     let activeArcadeEnvId = 'circuit';
+
+    const BEST_LAP_KEY = 'car3d.bestlap';
+
+    function loadBestLap() {
+      try {
+        const d = JSON.parse(localStorage.getItem(BEST_LAP_KEY) || 'null');
+        if (!d || typeof d.time !== 'number' || !Array.isArray(d.frames)) return [];
+        juiceState.bestLap = d.time;
+        const el = document.getElementById('hud-lap-best');
+        if (el) el.textContent = `${d.time.toFixed(2).padStart(5, '0')}s`;
+        return d.frames;
+      } catch (_err) {
+        return [];
+      }
+    }
+
+    function saveBestLap(time, frames) {
+      try {
+        localStorage.setItem(BEST_LAP_KEY, JSON.stringify({ time, frames }));
+      } catch (_err) {
+        // storage blocked or full
+      }
+    }
 
     function loadArcadeSave() {
       try {
@@ -104,9 +127,6 @@ import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js
       const spec = FLAME_CATALOG[arcadeState.activeFlame] || FLAME_CATALOG.blue;
       if (juiceState.flameLeft) {
         juiceState.flameLeft.material.color.setHex(spec.hex);
-      }
-      if (juiceState.flameRight) {
-        juiceState.flameRight.material.color.setHex(spec.hex);
       }
     }
 
@@ -684,7 +704,7 @@ import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js
       activeArcadeEnvId = envId;
       clearWantedHeat(null);
       currentLapFrames = [];
-      bestLapFrames = [];
+      bestLapFrames = envId === 'circuit' ? loadBestLap() : [];
       if (ghostCarGroup) ghostCarGroup.visible = false;
 
       spawnWorldSpeedTraps(envId, worldGroup);
@@ -982,9 +1002,11 @@ import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js
 
       // 6. Best-Lap Ghost Car Recorder & Hologram Playback (Proving Circuit)
       if (arcadeState.ghostLapCompletedTime !== null) {
+        const lapTime = arcadeState.ghostLapCompletedTime;
         arcadeState.ghostLapCompletedTime = null;
         if (currentLapFrames.length > 5) {
           bestLapFrames = currentLapFrames.slice();
+          saveBestLap(lapTime, bestLapFrames);
         }
       }
       if (arcadeState.ghostLapStarted) {

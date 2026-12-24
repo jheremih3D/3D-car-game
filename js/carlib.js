@@ -1,6 +1,6 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { CONFIG } from './config.js?v=10';
 
 // =========================================================================
 // CAR LIBRARY: the selectable .glb cars, shared by the garage, player and AI.
@@ -186,7 +186,6 @@ function prepareCar(model, { length, paintHex, bodyMatTest = BODY_MAT, turnSidew
     const out = mats.map((m) => {
       if (m && /^optics/i.test(m.name || '') && m.map) {
         const c = m.clone();
-        c.userData = { ...c.userData, instanceOwned: true };
         c.emissive = new THREE.Color(0xffffff);
         c.emissiveMap = c.map;
         c.emissiveIntensity = 0;
@@ -195,7 +194,6 @@ function prepareCar(model, { length, paintHex, bodyMatTest = BODY_MAT, turnSidew
       }
       if (!m || !bodyMatTest.test(m.name || '')) return m;
       const c = m.clone();
-      c.userData = { ...c.userData, instanceOwned: true };
       if (c.map) c.map = neutralizeTexture(c.map);
       c.metalness = 0.35;
       c.roughness = 0.38;

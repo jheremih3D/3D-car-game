@@ -1,8 +1,8 @@
-import * as THREE from 'three';
-import { CONFIG } from './config.js?v=8';
-import { scene, carState, collisionState, cameraState, juiceState, arcadeState, queueArcadeEvent, showToast } from './core.js?v=8';
-import { playCollisionSound, playLapChime } from './audio.js?v=8';
-import { createRampChevronTexture } from './textures.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { CONFIG } from './config.js?v=10';
+import { scene, carState, collisionState, cameraState, juiceState, arcadeState, queueArcadeEvent, showToast } from './core.js?v=10';
+import { playCollisionSound, playLapChime } from './audio.js?v=10';
+import { createRampChevronTexture } from './textures.js?v=10';
 
 // =========================================================================
     // 6. COLLISIONS, STUNT RAMPS & JUMP PHYSICS, SPARKS & KNOCKABLE PROPS
@@ -395,17 +395,15 @@ import { createRampChevronTexture } from './textures.js?v=8';
     const _sparkPos = new THREE.Vector3();
 
     function resolveCarCollisions(dt) {
-      const sinBody = Math.sin(carState.heading);
-      const cosBody = Math.cos(carState.heading);
-      let sinVel = Math.sin(carState.moveHeading);
-      let cosVel = Math.cos(carState.moveHeading);
+      const sinH = Math.sin(carState.heading);
+      const cosH = Math.cos(carState.heading);
       const r = carState.colliderRadius;
       let hitWallThisFrame = false;
       let maxNormalImpact = 0;
 
       for (const offsetZ of carState.colliderOffsets) {
-        const sx = carState.group.position.x + sinBody * offsetZ;
-        const sz = carState.group.position.z + cosBody * offsetZ;
+        const sx = carState.group.position.x + sinH * offsetZ;
+        const sz = carState.group.position.z + cosH * offsetZ;
 
         // 0. Solid Back/High-Side Ramp Walls (when driving into the tall vertical end of a ramp from ground level)
         for (const ramp of collisionState.ramps) {
@@ -421,20 +419,17 @@ import { createRampChevronTexture } from './textures.js?v=8';
           const distSq = dx * dx + dz * dz;
           if (distSq < r * r) {
             const dist = Math.sqrt(distSq);
-            const nx = dist > 0.0001 ? dx / dist : -sinVel;
-            const nz = dist > 0.0001 ? dz / dist : -cosVel;
+            const nx = dist > 0.0001 ? dx / dist : -sinH;
+            const nz = dist > 0.0001 ? dz / dist : -cosH;
             const penetration = dist > 0.0001 ? (r - dist) : r * 0.5;
             carState.group.position.x += nx * penetration;
             carState.group.position.z += nz * penetration;
 
-            const vDotN = (sinVel * carState.speed) * nx + (cosVel * carState.speed) * nz;
+            const vDotN = (sinH * carState.speed) * nx + (cosH * carState.speed) * nz;
             if (vDotN < 0) {
               maxNormalImpact = Math.max(maxNormalImpact, Math.abs(vDotN));
               hitWallThisFrame = true;
               carState.speed *= 0.45;
-              carState.moveHeading = carState.heading;
-              sinVel = Math.sin(carState.moveHeading);
-              cosVel = Math.cos(carState.moveHeading);
               _sparkPos.set(closestX, carState.y + 0.55, closestZ);
             }
           }
@@ -461,34 +456,24 @@ import { createRampChevronTexture } from './textures.js?v=8';
               nz = dz / dist;
               penetration = r - dist;
             } else {
-              nx = -sinVel;
-              nz = -cosVel;
+              nx = -sinH;
+              nz = -cosH;
               penetration = r * 0.5;
             }
 
             carState.group.position.x += nx * penetration;
             carState.group.position.z += nz * penetration;
 
-            const vDotN = (sinVel * carState.speed) * nx + (cosVel * carState.speed) * nz;
+            const vDotN = (sinH * carState.speed) * nx + (cosH * carState.speed) * nz;
             if (vDotN < 0) {
               const impactMag = Math.abs(vDotN);
               maxNormalImpact = Math.max(maxNormalImpact, impactMag);
               hitWallThisFrame = true;
 
-              const newVx = (sinVel * carState.speed) - (1 + CONFIG.collision.wallRestitution) * vDotN * nx;
-              const newVz = (cosVel * carState.speed) - (1 + CONFIG.collision.wallRestitution) * vDotN * nz;
-              const sign = carState.speed >= 0 ? 1 : -1;
-              const deflectedMag = Math.hypot(newVx, newVz);
-              if (deflectedMag > 0.25) {
-                carState.moveHeading = Math.atan2(newVx * sign, newVz * sign);
-                let bodyDiff = carState.moveHeading - carState.heading;
-                while (bodyDiff > Math.PI) bodyDiff -= Math.PI * 2;
-                while (bodyDiff < -Math.PI) bodyDiff += Math.PI * 2;
-                carState.heading += bodyDiff * 0.35;
-              }
-              carState.speed = sign * deflectedMag * Math.max(0.4, 1 - CONFIG.collision.scrapeFriction * dt);
-              sinVel = Math.sin(carState.moveHeading);
-              cosVel = Math.cos(carState.moveHeading);
+              const newVx = (sinH * carState.speed) - (1 + CONFIG.collision.wallRestitution) * vDotN * nx;
+              const newVz = (cosH * carState.speed) - (1 + CONFIG.collision.wallRestitution) * vDotN * nz;
+              const newForwardSpeed = newVx * sinH + newVz * cosH;
+              carState.speed = newForwardSpeed * Math.max(0.4, 1 - CONFIG.collision.scrapeFriction * dt);
 
               _sparkPos.set(closestX, carState.y + 0.55, closestZ);
             }
@@ -512,14 +497,11 @@ import { createRampChevronTexture } from './textures.js?v=8';
             carState.group.position.x += nx * penetration;
             carState.group.position.z += nz * penetration;
 
-            const vDotN = (sinVel * carState.speed) * nx + (cosVel * carState.speed) * nz;
+            const vDotN = (sinH * carState.speed) * nx + (cosH * carState.speed) * nz;
             if (vDotN < 0) {
               maxNormalImpact = Math.max(maxNormalImpact, Math.abs(vDotN));
               hitWallThisFrame = true;
               carState.speed *= 0.65;
-              carState.moveHeading = carState.heading;
-              sinVel = Math.sin(carState.moveHeading);
-              cosVel = Math.cos(carState.moveHeading);
               _sparkPos.set(cyl.x + nx * cyl.radius, carState.y + 0.55, cyl.z + nz * cyl.radius);
             }
           }

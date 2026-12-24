@@ -1,11 +1,11 @@
-import * as THREE from 'three';
-import { camera, renderer, carState, lightingState, showToast } from './core.js?v=8';
-import { setPhotoMode, isGameStarted } from './menu.js?v=8';
-import { setAudioPaused, playShutter } from './audio.js?v=8';
-import { renderFrame } from './postfx.js?v=8';
-import { snapCameraImmediately } from './camera.js?v=8';
-import { renderScale, currentRenderScale, canCaptureHighRes } from './quality.js?v=8';
-import { setTimeOfDay } from './world.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { camera, renderer, carState, lightingState, showToast } from './core.js?v=10';
+import { setPhotoMode, isGameStarted } from './menu.js?v=10';
+import { setAudioPaused, playShutter } from './audio.js?v=10';
+import { renderFrame } from './postfx.js?v=10';
+import { snapCameraImmediately } from './camera.js?v=10';
+import { renderScale, currentRenderScale, canCaptureHighRes } from './quality.js?v=10';
+import { setTimeOfDay } from './world.js?v=10';
 
 // =========================================================================
 // PHOTO MODE (press X): freezes the game, hides the HUD, and gives you a free

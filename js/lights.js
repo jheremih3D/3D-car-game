@@ -1,6 +1,6 @@
-import * as THREE from 'three';
-import { carState, input, lightingState } from './core.js?v=8';
-import { createGlowSpriteTexture } from './textures.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { carState, input, lightingState } from './core.js?v=10';
+import { createGlowSpriteTexture } from './textures.js?v=10';
 
 // =========================================================================
 // CAR LIGHTS: tail / brake / reverse lights and headlights for every car.
@@ -109,10 +109,10 @@ function createCarLights(inst, { player = false } = {}) {
     headGlows.push(glow);
   });
 
-  let beams = null, beamGeo = null, pool = null, spot = null;
+  let beams = null, pool = null, spot = null;
   if (player) {
     const beamMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, opacity: 0, fog: true, ...additive() });
-    beamGeo = makeBeamGeometry();
+    const beamGeo = makeBeamGeometry();
     beams = new THREE.Group();
     [-1, 1].forEach((s) => {
       const b = new THREE.Mesh(beamGeo, beamMat);
@@ -179,16 +179,7 @@ function createCarLights(inst, { player = false } = {}) {
     },
     dispose() {
       group.parent?.remove(group);
-      const geos = new Set();
-      const mats = new Set();
-      group.traverse((o) => {
-        if (o.geometry) geos.add(o.geometry);
-        if (o.material) {
-          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m) mats.add(m); });
-        }
-      });
-      geos.forEach((g) => g.dispose?.());
-      mats.forEach((m) => m.dispose?.());
+      group.traverse((o) => { if (o.geometry && o.geometry !== beamGeo) o.geometry.dispose?.(); });
     }
   };
   return lights;

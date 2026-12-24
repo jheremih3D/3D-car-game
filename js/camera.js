@@ -1,6 +1,6 @@
-import * as THREE from 'three';
-import { CONFIG } from './config.js?v=8';
-import { camera, renderer, input, carState, CAMERA_MODES, orbitState, cameraState, juiceState } from './core.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { CONFIG } from './config.js?v=10';
+import { camera, renderer, input, carState, CAMERA_MODES, orbitState, cameraState, juiceState } from './core.js?v=10';
 
 // =========================================================================
     // 9. 6-ANGLE PRO CAMERA SUITE (Orbit, Look-Back, Dynamic FOV & Shake)

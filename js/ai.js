@@ -1,9 +1,9 @@
-import * as THREE from 'three';
-import { carState, aiState, cameraState, showToast } from './core.js?v=8';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=8';
-import { playCollisionSound } from './audio.js?v=8';
-import { createCarLights } from './lights.js?v=8';
-import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { carState, aiState, cameraState, showToast } from './core.js?v=10';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=10';
+import { playCollisionSound } from './audio.js?v=10';
+import { createCarLights } from './lights.js?v=10';
+import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=10';
 
 // =========================================================================
     // 6B. AUTONOMOUS AI RIVAL RACERS & NEON CITY TRAFFIC CARS
@@ -63,26 +63,9 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
       return { group, wheels };
     }
 
-    function disposeAiPlaceholderOrOwned(root, isGlb) {
-      const geos = new Set();
-      const mats = new Set();
-      root.traverse((o) => {
-        if (!isGlb && o.geometry) geos.add(o.geometry);
-        if (o.material) {
-          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
-            if (m && (!isGlb || (m.userData && m.userData.instanceOwned))) mats.add(m);
-          });
-        }
-      });
-      geos.forEach((g) => g.dispose?.());
-      mats.forEach((m) => m.dispose?.());
-    }
-
     function clearTraffic() {
       for (const ai of aiState.cars) {
-        if (ai.lights) { ai.lights.dispose(); ai.lights = null; }
         if (ai.group.parent) ai.group.parent.remove(ai.group);
-        disposeAiPlaceholderOrOwned(ai.group, Boolean(ai.isGlb));
       }
       aiState.cars.length = 0;
     }
@@ -270,7 +253,6 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
         if (!isModelReady(models[i])) return;
         const inst = instantiateCatalogCar(models[i], colours[i]);
         if (!inst) return;
-        disposeAiPlaceholderOrOwned(ai.group, false);
         while (ai.group.children.length) ai.group.remove(ai.group.children[0]);
         ai.group.add(inst.root);
         ai.wheels = inst.wheels.map((w) => w.spin);

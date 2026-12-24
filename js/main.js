@@ -1,23 +1,23 @@
-import * as THREE from 'three';
-import { scene, camera, renderer } from './core.js?v=8';
-import { updateAudio } from './audio.js?v=8';
-import { initEffects, updateEffects } from './effects.js?v=8';
-import { updateDynamicProps, updateSparks } from './collisions.js?v=8';
-import { updateTraffic, updateTrafficLights } from './ai.js?v=8';
-import { initArcade, updateArcade } from './arcade.js?v=8';
-import { initMinimap, updateMinimap } from './minimap.js?v=8';
-import { switchEnvironment, loadCustomWorldModel, initLocalWorldGlbPicker } from './world.js?v=8';
-import { buildCar, loadCustomCarModel, initLocalCarGlbPicker, updateCarPhysics, updateCarWheelVisuals } from './car.js?v=8';
-import { initGarage } from './garage.js?v=8';
-import { initOrbitControls, syncCameraPillsUI, updateCamera } from './camera.js?v=8';
-import { initInput, updateHUD } from './input.js?v=8';
-import { initSky, updateSky } from './sky.js?v=8';
-import { updateScenery } from './scenery.js?v=8';
-import { initPostFX, renderFrame } from './postfx.js?v=8';
-import { initMenu, isInputBlocked } from './menu.js?v=8';
-import { initQuality, onFrame } from './quality.js?v=8';
-import { initPhoto, isPhotoActive, updatePhoto } from './photo.js?v=8';
-import { updateCarLights } from './lights.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { scene, camera, renderer } from './core.js?v=10';
+import { updateAudio } from './audio.js?v=10';
+import { initEffects, updateEffects } from './effects.js?v=10';
+import { updateDynamicProps, updateSparks } from './collisions.js?v=10';
+import { updateTraffic, updateTrafficLights } from './ai.js?v=10';
+import { initArcade, updateArcade } from './arcade.js?v=10';
+import { initMinimap, updateMinimap } from './minimap.js?v=10';
+import { switchEnvironment, loadCustomWorldModel, initLocalWorldGlbPicker } from './world.js?v=10';
+import { buildCar, loadCustomCarModel, initLocalCarGlbPicker, updateCarPhysics, updateCarWheelVisuals } from './car.js?v=10';
+import { initGarage } from './garage.js?v=10';
+import { initOrbitControls, syncCameraPillsUI, updateCamera } from './camera.js?v=10';
+import { initInput, updateHUD } from './input.js?v=10';
+import { initSky, updateSky } from './sky.js?v=10';
+import { updateScenery } from './scenery.js?v=10';
+import { initPostFX, renderFrame } from './postfx.js?v=10';
+import { initMenu, isInputBlocked, isDrivingPaused } from './menu.js?v=10';
+import { initQuality, onFrame } from './quality.js?v=10';
+import { initPhoto, isPhotoActive, updatePhoto } from './photo.js?v=10';
+import { updateCarLights } from './lights.js?v=10';
 
 // =========================================================================
     // 11. INITIALIZATION & MAIN GAME LOOP
@@ -59,14 +59,18 @@ import { updateCarLights } from './lights.js?v=8';
         return;
       }
 
-      updateCarPhysics(dt);
-      updateCarWheelVisuals(dt);
+      const paused = isDrivingPaused();   // title screen / garage: no police, traffic or timers
+
+      if (!paused) {
+        updateCarPhysics(dt);
+        updateCarWheelVisuals(dt);
+        updateTraffic(dt);
+        updateArcade(dt);
+        updateEffects(dt);
+        updateDynamicProps(dt);
+        updateSparks(dt);
+      }
       updateCarLights(dt);
-      updateTraffic(dt);
-      updateArcade(dt);
-      updateEffects(dt);
-      updateDynamicProps(dt);
-      updateSparks(dt);
       updateCamera(dt);
       onFrame(dt);
       updateSky(dt);

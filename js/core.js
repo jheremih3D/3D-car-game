@@ -1,5 +1,5 @@
-import * as THREE from 'three';
-import { CONFIG } from './config.js?v=8';
+import * as THREE from '../vendor/three/three.module.js';
+import { CONFIG } from './config.js?v=10';
 
 // =========================================================================
     // 2. SHARED GAME STATE, SCENE, RENDERER & HELPERS
@@ -49,8 +49,6 @@ import { CONFIG } from './config.js?v=8';
       // Physics & collision variables
       speed: 0,
       heading: 0,
-      moveHeading: 0,
-      slipAngle: 0,
       y: 0,
       verticalVel: 0,
       pendingRampLaunchVel: 0,

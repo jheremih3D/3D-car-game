@@ -1,6 +1,6 @@
-import { unlockAudio } from './audio.js?v=8';
-import { input } from './core.js?v=8';
-import { openGarage } from './garage.js?v=8';
+import { unlockAudio } from './audio.js?v=10';
+import { input } from './core.js?v=10';
+import { openGarage } from './garage.js?v=10';
 
 // =========================================================================
 // TITLE SCREEN -> GARAGE -> GAME.
@@ -62,9 +62,14 @@ function initMenu() {
   playBtn.focus({ preventScroll: true });
 }
 
+/** True on the title screen and in the garage: the world should not advance. */
+function isDrivingPaused() {
+  return !menuState.started || menuState.blocked;
+}
+
 /** True while the garage is open: the game pauses its own rendering to save GPU. */
 function isInputBlocked() {
   return menuState.blocked;
 }
 
-export { initMenu, isGameStarted, isInputBlocked, markStarted, setInputBlocked, setPhotoMode };
+export { initMenu, isGameStarted, isInputBlocked, isDrivingPaused, markStarted, setInputBlocked, setPhotoMode };
