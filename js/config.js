@@ -22,9 +22,9 @@ import * as THREE from '../vendor/three/three.module.js';
         maxForwardSpeed: 38.0,     // units/sec (~136 km/h base, ~185 km/h with Nitro)
         maxReverseSpeed: 14.0,     // units/sec
         acceleration: 23.0,        // forward acceleration rate
-        brakingForce: 40.0,        // active braking force when pressing opposite direction
+        brakingForce: 48.0,        // active braking force when pressing opposite direction
         reverseAccel: 15.0,        // reverse acceleration rate
-        rollingResistance: 6.2,    // natural coasting slowdown when no throttle
+        rollingResistance: 10.0,    // natural coasting slowdown when no throttle
         handbrakeForce: 48.0,      // strong deceleration on Spacebar
         gravity: 22.0,             // downward gravity for stunt ramps & mid-air jumps
         defaultSensitivity: 45,    // 10 - 100 (controlled live via Steer Sensitivity slider)

@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=10';
+import { CONFIG } from './config.js?v=11';
 
 // =========================================================================
 // CAR LIBRARY: the selectable .glb cars, shared by the garage, player and AI.

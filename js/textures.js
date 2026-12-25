@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { renderer } from './core.js?v=10';
+import { renderer } from './core.js?v=11';
 
 // =========================================================================
     // 3. PROCEDURAL CANVAS TEXTURES (Asphalt Grid, Checkered Flag, Neon Windows)

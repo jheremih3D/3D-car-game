@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=10';
-import { scene, sunLight, handlingState, modelFitState, input, carState, lightingState, juiceState, arcadeState, showToast, resolveModelUrl, computeMeshBoundingBox } from './core.js?v=10';
-import { evaluateCarRampAndGround, resetDynamicProps, resolveCarCollisions } from './collisions.js?v=10';
-import { resetLapTimer } from './effects.js?v=10';
-import { snapCameraImmediately } from './camera.js?v=10';
+import { CONFIG } from './config.js?v=11';
+import { scene, sunLight, handlingState, modelFitState, input, carState, lightingState, juiceState, arcadeState, showToast, resolveModelUrl, computeMeshBoundingBox } from './core.js?v=11';
+import { evaluateCarRampAndGround, resetDynamicProps, resolveCarCollisions } from './collisions.js?v=11';
+import { resetLapTimer } from './effects.js?v=11';
+import { snapCameraImmediately } from './camera.js?v=11';
 
 // =========================================================================
     // 8. CAR BUILDER, AUTO-NORMALIZED .GLB LOADER & ARCADE PHYSICS
@@ -601,21 +601,22 @@ import { snapCameraImmediately } from './camera.js?v=10';
 
       const maxSteerAngle = THREE.MathUtils.lerp(0.28, 0.62, sensNorm);
       const steerEngageSpeed = THREE.MathUtils.lerp(3.2, 8.8, sensNorm);
-      const steerCenterSpeed = THREE.MathUtils.lerp(6.5, 16.0, stabNorm);
-      const highSpeedDamping = THREE.MathUtils.lerp(0.25, 0.64, stabNorm);
+      const steerCenterSpeed = THREE.MathUtils.lerp(10.0, 22.0, stabNorm);
+      const highSpeedDamping = THREE.MathUtils.lerp(0.34, 0.72, stabNorm);
       const turnRadiusFactor = THREE.MathUtils.lerp(3.1, 2.15, sensNorm);
 
-      const rawSteerDir = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-      if (rawSteerDir !== 0) {
+      const keySteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+      const rawSteerDir = keySteer || input.steer || 0;   // input.steer = on-screen wheel, -1..1
+      if (keySteer !== 0) {
         carState.steerHoldTime = Math.min(0.35, carState.steerHoldTime + dt);
       } else {
         carState.steerHoldTime = 0;
       }
 
       // Progressive tap ramp so quick A/D taps make gentle lane adjustments instead of jerking
-      const progressiveRamp = rawSteerDir !== 0
+      const progressiveRamp = keySteer !== 0
         ? THREE.MathUtils.clamp(0.35 + (carState.steerHoldTime / 0.24) * 0.65, 0.35, 1.0)
-        : 0;
+        : (rawSteerDir !== 0 ? 1 : 0);
 
       const speedRatio = Math.min(1.0, Math.abs(carState.speed) / cfg.maxForwardSpeed);
       const effectiveTargetSteer = rawSteerDir * maxSteerAngle * progressiveRamp * (1.0 - speedRatio * highSpeedDamping);
@@ -640,8 +641,8 @@ import { snapCameraImmediately } from './camera.js?v=10';
       const dm = carState.driftMul || 1;      // > 1: this car breaks traction more easily
       carState.isDrifting = !carState.isAirborne && (
         (input.handbrake && absSpd > 3.5) ||
-        (absSpd > 16.5 / dm && Math.abs(carState.steerAngle) > 0.19 / dm) ||
-        (isBrakingVisual && absSpd > 15.0)
+        (absSpd > 24.0 / dm && Math.abs(carState.steerAngle) > 0.24 / dm) ||
+        (isBrakingVisual && absSpd > 28.0)
       );
 
       // 4. Integrate Horizontal Position + Vertical Ramp & Jump Physics

@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { scene, camera } from './core.js?v=10';
+import { scene, camera } from './core.js?v=11';
 
 // =========================================================================
 // GRADIENT SKY DOME: sunset gradients, glowing sun / moon disc, night stars

@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { registerStaticCylinder } from './collisions.js?v=10';
-import { renderer, camera } from './core.js?v=10';
+import { registerStaticCylinder } from './collisions.js?v=11';
+import { renderer, camera } from './core.js?v=11';
 
 // =========================================================================
 // SCENERY: grass, trees, bushes, rocks, flowers, hills and a cheering crowd.
@@ -131,7 +131,9 @@ function addTrees(group, roundItems, pineItems, glow = 0) {
     const g = pineTreeGeos();
     const a = makeInstanced(group, g.trunk, trunkMat, pineItems.map((t) => ({ ...t, color: 0xffffff })), { castShadow: true });
     const b = makeInstanced(group, g.foliage, leafMat, pineItems, { castShadow: true });
-    registerScalable([a, b], pineItems.length, 'tree');
+    const caps = [[1.0, 0.8, 4.0], [0.8, 0.7, 5.5], [0.6, 0.9, 6.65]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, 7).translate(0, y, 0));
+    const c = makeInstanced(group, mergeGeometries(caps.map(nonIndexed)), flat(0xf4f8ff, 0.9), pineItems.map((t) => ({ ...t, color: 0xffffff })));
+    registerScalable([a, b, c], pineItems.length, 'tree');
   }
 }
 
@@ -158,10 +160,10 @@ function createGrassTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const g = canvas.getContext('2d');
-  g.fillStyle = '#3f8a3c';
+  g.fillStyle = '#dfe8f4';
   g.fillRect(0, 0, size, size);
   const r = rng(91);
-  const tones = ['#4a9a45', '#357a33', '#58a64f', '#2f6f2e', '#4f9c3f', '#3a8238'];
+  const tones = ['#ffffff', '#d3deee', '#eef4ff', '#c6d4e8', '#f6f9ff', '#dbe5f3'];
   for (let i = 0; i < 2600; i++) {
     g.fillStyle = tones[Math.floor(r() * tones.length)];
     const w = 1 + r() * 3, h = 1 + r() * 4;
@@ -172,7 +174,7 @@ function createGrassTexture() {
     const x = r() * size, y = r() * size, rad = 14 + r() * 30;
     const grad = g.createRadialGradient(x, y, 0, x, y, rad);
     const dark = r() > 0.5;
-    grad.addColorStop(0, dark ? 'rgba(20,70,25,0.22)' : 'rgba(150,210,90,0.16)');
+    grad.addColorStop(0, dark ? 'rgba(120,145,190,0.18)' : 'rgba(255,255,255,0.35)');
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grad;
     g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
@@ -226,7 +228,7 @@ function populateCircuit(group) {
   const r = rng(20260);
   const D = DENSITY;
   const roundTrees = [], pines = [], bushes = [], rocks = [], flowers = [];
-  const greens = [0x3f9a45, 0x4cae4f, 0x2f8a3d, 0x5bb85a, 0x3a9150, 0x6bbd4f];
+  const greens = [0xbfd6d2, 0xd5e6ea, 0x9fbfb4, 0xe8f1f8, 0xaecbc4, 0xf4f8fc];
   const pineGreens = [0x1f6b3a, 0x25783f, 0x2b7d46, 0x1a5c33];
   let colliders = 0;
 
@@ -254,7 +256,7 @@ function populateCircuit(group) {
     const edge = circuitEdgeDist(x, z);
     if (edge < 3.5 || edge > 13 || inKeepOut(x, z, CIRCUIT_KEEP_OUT.slice(0, 3))) continue;
     const s = 0.7 + r() * 0.9;
-    const flowering = r() < 0.18;
+    const flowering = r() < 0.06;
     bushes.push({ x, y: 0.3 * s, z, sx: s, sy: s * 0.75, sz: s * (0.9 + r() * 0.3), ry: r() * 6.28,
       color: flowering ? [0xf472b6, 0xfacc15, 0xf87171][Math.floor(r() * 3)] : greens[Math.floor(r() * greens.length)] });
   }
@@ -273,7 +275,7 @@ function populateCircuit(group) {
   }
 
   // flower meadows
-  const meadows = Math.round(34 * D);
+  const meadows = 0;   // no flowers in winter
   const petals = [0xffffff, 0xfacc15, 0xf472b6, 0xef4444, 0xa78bfa, 0xfb923c];
   for (let m = 0; m < meadows; m++) {
     let cx, cz, ok = false;
@@ -293,7 +295,7 @@ function populateCircuit(group) {
   if (rocks.length) registerScalable([makeInstanced(group, new THREE.DodecahedronGeometry(0.9, 0), flat(0xffffff, 0.95), rocks, { castShadow: true, receiveShadow: true })], rocks.length, 'small');
   if (flowers.length) registerScalable([makeInstanced(group, new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), flowers)], flowers.length, 'flower');
 
-  addHills(group, 45, 0, 300, 360, 22, [0x3f7f4a, 0x366f41, 0x4a8a52, 0x2f6a3e], 77);
+  addHills(group, 45, 0, 300, 360, 22, [0xdbe6f5, 0xc9d8ee, 0xeef4ff, 0xb8cbe6], 77);
 }
 
 // =========================================================================
@@ -326,7 +328,7 @@ function populateCity(group) {
   });
   addTrees(group, round, [], 0.9);   // slight emissive so they stay readable at night
 
-  addHills(group, 0, 40, 330, 400, 22, [0x1f3a4d, 0x24445a, 0x2b3a5e, 0x1c3347], 303);
+  addHills(group, 0, 40, 330, 400, 22, [0x7f93b8, 0x93a6c8, 0x6d82a8, 0xa5b6d4], 303);
 }
 
 // =========================================================================

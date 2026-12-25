@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { carState, aiState, cameraState, showToast } from './core.js?v=10';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=10';
-import { playCollisionSound } from './audio.js?v=10';
-import { createCarLights } from './lights.js?v=10';
-import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=10';
+import { carState, aiState, cameraState, showToast } from './core.js?v=11';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=11';
+import { playCollisionSound } from './audio.js?v=11';
+import { createCarLights } from './lights.js?v=11';
+import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=11';
 
 // =========================================================================
     // 6B. AUTONOMOUS AI RIVAL RACERS & NEON CITY TRAFFIC CARS

@@ -36,9 +36,9 @@
   -->
 
   <!-- Custom HUD styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=10">
+  <link rel="stylesheet" href="./css/styles.css?v=11">
   <!-- Tailwind CSS (precompiled from src/tailwind-input.css; rebuild with `npm run build:css`) -->
-  <link rel="stylesheet" href="./css/tailwind.css?v=10">
+  <link rel="stylesheet" href="./css/tailwind.css?v=11">
 </head>
 <body class="text-slate-100">
 
@@ -431,13 +431,17 @@
 
         <!-- Mobile Touch Steering (Visible on touch/small screens) -->
         <div class="touch-group touch-steer pointer-events-auto">
-          <button id="touch-left" type="button" aria-label="Steer Left" class="touch-btn w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-white">
-            ◀
-          </button>
-          <button id="touch-right" type="button" aria-label="Steer Right" class="touch-btn w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-white">
-            ▶
-          </button>
+        <div id="touch-wheel" role="slider" aria-label="Steering wheel">
+          <svg id="wheel-art" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="43" fill="none" stroke="#0f172a" stroke-width="11"/>
+            <circle cx="50" cy="50" r="48" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+            <path d="M10 50H38M62 50H90M50 62V90" stroke="#cbd5e1" stroke-width="7"/>
+            <circle cx="50" cy="50" r="13" fill="#1e293b" stroke="#22d3ee" stroke-width="2"/>
+            <path d="M50 2V14" stroke="#f43f5e" stroke-width="6"/>
+          </svg>
         </div>
+      </div>
       </div>
 
       <!-- Speedometer & Nitro Gauge (Bottom Right on Desktop, Centered/Right on Mobile) -->
@@ -636,7 +640,7 @@
       </div>
     </div>
 
-    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 10</div>
+    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 11</div>
 
     <!-- Creator credit: animated letter-by-letter on load -->
     <div class="menu-credit" aria-label="Created by Jheremih">
@@ -649,6 +653,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=10"></script>
+  <script type="module" src="./js/main.js?v=11"></script>
 
 </body></html>

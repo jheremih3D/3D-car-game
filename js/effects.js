@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { scene, carState, envState, juiceState, arcadeState, showToast } from './core.js?v=10';
-import { playLapChime } from './audio.js?v=10';
-import { ENVIRONMENTS } from './world.js?v=10';
+import { scene, carState, envState, juiceState, arcadeState, showToast } from './core.js?v=11';
+import { playLapChime } from './audio.js?v=11';
+import { ENVIRONMENTS } from './world.js?v=11';
 
 // =========================================================================
     // 5. NITRO FLAMES, TIRE SKID MARKS, DRIFT SMOKE & CIRCUIT LAP TIMER

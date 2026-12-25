@@ -1,17 +1,18 @@
 import * as THREE from '../vendor/three/three.module.js';
+import { decorateForChristmas } from './christmas.js?v=11';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=10';
-import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=10';
-import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=10';
-import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=10';
-import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=10';
-import { resetArcadeForMapSwitch } from './arcade.js?v=10';
-import { clearSkidMarks } from './effects.js?v=10';
-import { resetCar } from './car.js?v=10';
-import { applySkyPreset } from './sky.js?v=10';
-import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=10';
-import { prewarm } from './quality.js?v=10';
-import { applyBloomPreset } from './postfx.js?v=10';
+import { CONFIG } from './config.js?v=11';
+import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=11';
+import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=11';
+import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=11';
+import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=11';
+import { resetArcadeForMapSwitch } from './arcade.js?v=11';
+import { clearSkidMarks } from './effects.js?v=11';
+import { resetCar } from './car.js?v=11';
+import { applySkyPreset } from './sky.js?v=11';
+import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=11';
+import { prewarm } from './quality.js?v=11';
+import { applyBloomPreset } from './postfx.js?v=11';
 
 // =========================================================================
     // 7. MULTI-ENVIRONMENT BUILDER, CURBS, GRANDSTANDS & TIME-OF-DAY LIGHTING
@@ -266,6 +267,8 @@ import { applyBloomPreset } from './postfx.js?v=10';
         })
       );
       groundMesh.rotation.x = -Math.PI / 2;
+      // keep the ground behind the road in the depth buffer, so the road never flickers or vanishes
+      Object.assign(groundMesh.material, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
       groundMesh.receiveShadow = true;
       applyGrassGround(groundMesh);          // green meadow instead of the bare asphalt grid
       group.add(groundMesh);
@@ -404,12 +407,14 @@ import { applyBloomPreset } from './postfx.js?v=10';
       const groundMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(1100, 1100),
         new THREE.MeshStandardMaterial({
-          map: createGroundTexture('#0f172a', '#1e293b', '#334155'),
+          map: createGroundTexture('#aebdd6', '#c3d0e6', '#d9e3f3'),
           roughness: 0.72,
           metalness: 0.16
         })
       );
       groundMesh.rotation.x = -Math.PI / 2;
+      // keep the ground behind the road in the depth buffer, so the road never flickers or vanishes
+      Object.assign(groundMesh.material, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
       groundMesh.receiveShadow = true;
       group.add(groundMesh);
 
@@ -590,6 +595,8 @@ import { applyBloomPreset } from './postfx.js?v=10';
       } else {
         buildCustomGlbEnvironment(envState.worldGroup);
       }
+
+      decorateForChristmas(envState.worldGroup, activeEnv.id);
 
       const mapNameEl = document.getElementById('hud-map-name');
       if (mapNameEl) mapNameEl.textContent = activeEnv.name;

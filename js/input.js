@@ -1,14 +1,14 @@
-import { camera, renderer, handlingState, HANDLING_PRESETS, modelFitState, input, carState, collisionState, juiceState, showToast } from './core.js?v=10';
-import { setCarClass, setCarPaintColor, refreshActiveCarModelTransform, resetCar } from './car.js?v=10';
-import { setCameraMode, cycleCameraMode } from './camera.js?v=10';
-import { cycleEnvironment, setTimeOfDay, cycleTimeOfDay, toggleCustomMapFloor } from './world.js?v=10';
-import { unlockAudio, toggleAudioMute, getEngineGear } from './audio.js?v=10';
-import { toggleTraffic } from './ai.js?v=10';
-import { toggleTimeAttack, triggerOrClearPoliceHeat, toggleGhostCar, selectUnderglow, selectFlameStyle } from './arcade.js?v=10';
-import { cycleMinimapMode } from './minimap.js?v=10';
-import { isGameStarted } from './menu.js?v=10';
-import { toggleBloom } from './postfx.js?v=10';
-import { cyclePreference, toggleFps } from './quality.js?v=10';
+import { camera, renderer, handlingState, HANDLING_PRESETS, modelFitState, input, carState, collisionState, juiceState, showToast } from './core.js?v=11';
+import { setCarClass, setCarPaintColor, refreshActiveCarModelTransform, resetCar } from './car.js?v=11';
+import { setCameraMode, cycleCameraMode } from './camera.js?v=11';
+import { cycleEnvironment, setTimeOfDay, cycleTimeOfDay, toggleCustomMapFloor } from './world.js?v=11';
+import { unlockAudio, toggleAudioMute, getEngineGear } from './audio.js?v=11';
+import { toggleTraffic } from './ai.js?v=11';
+import { toggleTimeAttack, triggerOrClearPoliceHeat, toggleGhostCar, selectUnderglow, selectFlameStyle } from './arcade.js?v=11';
+import { cycleMinimapMode } from './minimap.js?v=11';
+import { isGameStarted } from './menu.js?v=11';
+import { toggleBloom } from './postfx.js?v=11';
+import { cyclePreference, toggleFps } from './quality.js?v=11';
 
 // =========================================================================
     // 10. KEYBOARD, TOUCH, LIVE TUNING SLIDERS & HUD UPDATER
@@ -24,7 +24,52 @@ import { cyclePreference, toggleFps } from './quality.js?v=10';
     const GAUGE_SWEEP_LEN = 2 * Math.PI * 54 * 0.75;   // arc length of the 270-degree sweep (r = 54)
     let speedLinesTimer = 0;
 
+    // On-screen steering wheel: drag around it to turn, let go and it centres.
+    const WHEEL_LOCK = 100;   // degrees of wheel travel for full steering
+    let wheelAngle = 0;
+
+    function setWheelAngle(deg) {
+      wheelAngle = deg;
+      const art = document.getElementById('wheel-art');
+      if (art) art.style.transform = `rotate(${deg}deg)`;
+      const x = -deg / WHEEL_LOCK;
+      input.steer = Math.abs(x) < 0.04 ? 0 : Math.sign(x) * Math.pow(Math.abs(x), 1.25);
+    }
+
+    function bindWheel() {
+      const wheel = document.getElementById('touch-wheel');
+      if (!wheel) return;
+      let pointer = null;
+      let last = 0;
+      const angleAt = (e) => {
+        const r = wheel.getBoundingClientRect();
+        return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+      };
+      wheel.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockAudio();
+        pointer = e.pointerId;
+        last = angleAt(e);
+        wheel.setPointerCapture(pointer);
+      });
+      wheel.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pointer) return;
+        const now = angleAt(e);
+        const delta = ((now - last + 540) % 360) - 180;
+        last = now;
+        setWheelAngle(Math.max(-WHEEL_LOCK, Math.min(WHEEL_LOCK, wheelAngle + delta)));
+      });
+      const release = (e) => {
+        if (e.pointerId !== pointer) return;
+        pointer = null;
+        setWheelAngle(0);
+      };
+      wheel.addEventListener('pointerup', release);
+      wheel.addEventListener('pointercancel', release);
+    }
+
     function initInput() {
+      bindWheel();
       const toggleDrawer = (drawerId, arrowId, btnId) => {
         const drawer = document.getElementById(drawerId);
         const arrow = document.getElementById(arrowId);
@@ -47,6 +92,8 @@ import { cyclePreference, toggleFps } from './quality.js?v=10';
         input.handbrake = false;
         input.nitro = false;
         input.lookBack = false;
+        input.steer = 0;
+        setWheelAngle(0);
       };
 
       window.addEventListener('keydown', (e) => {

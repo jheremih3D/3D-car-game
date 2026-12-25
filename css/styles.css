@@ -637,17 +637,17 @@
   .touch-pedals { display: grid; grid-template-columns: 4rem 4rem; right: calc(0.75rem + env(safe-area-inset-right, 0px)); }
   .touch-group .touch-btn { width: 4rem; height: 4rem; padding: 0; }
   #minimap-panel { display: none; }
-  #hud-speed-card { position: fixed; left: 50%; bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px));
-    transform: translateX(-50%) scale(0.65); transform-origin: bottom center; margin: 0; }
+  #hud-speed-card { position: fixed; left: calc(0.75rem + env(safe-area-inset-left, 0px)); top: calc(8.25rem + env(safe-area-inset-top, 0px));
+    bottom: auto; transform: scale(0.6); transform-origin: top left; margin: 0; }
+  #touch-wheel { width: 9.5rem; height: 9.5rem; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #wheel-art { width: 100%; height: 100%; pointer-events: none; opacity: 0.92; }
+  #left-drawer, #right-drawer { position: relative; z-index: 13; }
   #left-drawer, #right-drawer { max-height: calc(100vh - 11rem) !important; max-height: calc(100dvh - 11rem) !important; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  #hud-speed-card { bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
   .menu-chips, .menu-controls { display: none; }
 }
 @media (pointer: coarse) { .menu-hint, .menu-controls { display: none; } }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px), (max-width: 767px) and (orientation: landscape) and (max-height: 500px) {
-  #hud-speed-card { left: auto; right: calc(0.75rem + env(safe-area-inset-right, 0px)); top: 4.5rem; bottom: auto;
-    transform: scale(0.55); transform-origin: top right; }
-  #right-drawer { position: relative; z-index: 13; }
+  #hud-speed-card { left: auto; right: calc(0.75rem + env(safe-area-inset-right, 0px)); top: 4.5rem; transform: scale(0.55); transform-origin: top right; }
 }
