@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { carState, input, lightingState } from './core.js?v=11';
-import { createGlowSpriteTexture } from './textures.js?v=11';
+import { carState, input, lightingState } from './core.js?v=12';
+import { createGlowSpriteTexture } from './textures.js?v=12';
 
 // =========================================================================
 // CAR LIGHTS: tail / brake / reverse lights and headlights for every car.

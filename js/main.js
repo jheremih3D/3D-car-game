@@ -1,24 +1,24 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { scene, camera, renderer } from './core.js?v=11';
-import { updateAudio } from './audio.js?v=11';
-import { initEffects, updateEffects } from './effects.js?v=11';
-import { updateDynamicProps, updateSparks } from './collisions.js?v=11';
-import { updateTraffic, updateTrafficLights } from './ai.js?v=11';
-import { initArcade, updateArcade } from './arcade.js?v=11';
-import { initMinimap, updateMinimap } from './minimap.js?v=11';
-import { switchEnvironment, loadCustomWorldModel, initLocalWorldGlbPicker } from './world.js?v=11';
-import { buildCar, loadCustomCarModel, initLocalCarGlbPicker, updateCarPhysics, updateCarWheelVisuals } from './car.js?v=11';
-import { initGarage } from './garage.js?v=11';
-import { initOrbitControls, syncCameraPillsUI, updateCamera } from './camera.js?v=11';
-import { initInput, updateHUD } from './input.js?v=11';
-import { initSky, updateSky } from './sky.js?v=11';
-import { updateChristmas } from './christmas.js?v=11';
-import { updateScenery } from './scenery.js?v=11';
-import { initPostFX, renderFrame } from './postfx.js?v=11';
-import { initMenu, isInputBlocked, isDrivingPaused } from './menu.js?v=11';
-import { initQuality, onFrame } from './quality.js?v=11';
-import { initPhoto, isPhotoActive, updatePhoto } from './photo.js?v=11';
-import { updateCarLights } from './lights.js?v=11';
+import { scene, camera, renderer } from './core.js?v=12';
+import { updateAudio } from './audio.js?v=12';
+import { initEffects, updateEffects } from './effects.js?v=12';
+import { updateDynamicProps, updateSparks } from './collisions.js?v=12';
+import { updateTraffic, updateTrafficLights } from './ai.js?v=12';
+import { initArcade, updateArcade } from './arcade.js?v=12';
+import { initMinimap, updateMinimap } from './minimap.js?v=12';
+import { switchEnvironment, loadCustomWorldModel, initLocalWorldGlbPicker } from './world.js?v=12';
+import { buildCar, loadCustomCarModel, initLocalCarGlbPicker, updateCarPhysics, updateCarWheelVisuals } from './car.js?v=12';
+import { initGarage } from './garage.js?v=12';
+import { initOrbitControls, syncCameraPillsUI, updateCamera } from './camera.js?v=12';
+import { initInput, updateHUD } from './input.js?v=12';
+import { initSky, updateSky } from './sky.js?v=12';
+import { updateChristmas } from './christmas.js?v=12';
+import { updateScenery } from './scenery.js?v=12';
+import { initPostFX, renderFrame } from './postfx.js?v=12';
+import { initMenu, isInputBlocked, isDrivingPaused } from './menu.js?v=12';
+import { initQuality, onFrame } from './quality.js?v=12';
+import { initPhoto, isPhotoActive, updatePhoto } from './photo.js?v=12';
+import { updateCarLights } from './lights.js?v=12';
 
 // =========================================================================
     // 11. INITIALIZATION & MAIN GAME LOOP

@@ -1,18 +1,18 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { decorateForChristmas } from './christmas.js?v=11';
+import { decorateForChristmas } from './christmas.js?v=12';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=11';
-import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=11';
-import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=11';
-import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=11';
-import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=11';
-import { resetArcadeForMapSwitch } from './arcade.js?v=11';
-import { clearSkidMarks } from './effects.js?v=11';
-import { resetCar } from './car.js?v=11';
-import { applySkyPreset } from './sky.js?v=11';
-import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=11';
-import { prewarm } from './quality.js?v=11';
-import { applyBloomPreset } from './postfx.js?v=11';
+import { CONFIG } from './config.js?v=12';
+import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=12';
+import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=12';
+import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=12';
+import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=12';
+import { resetArcadeForMapSwitch } from './arcade.js?v=12';
+import { clearSkidMarks } from './effects.js?v=12';
+import { resetCar } from './car.js?v=12';
+import { applySkyPreset } from './sky.js?v=12';
+import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=12';
+import { prewarm } from './quality.js?v=12';
+import { applyBloomPreset } from './postfx.js?v=12';
 
 // =========================================================================
     // 7. MULTI-ENVIRONMENT BUILDER, CURBS, GRANDSTANDS & TIME-OF-DAY LIGHTING

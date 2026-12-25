@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { CONFIG } from './config.js?v=11';
+import { CONFIG } from './config.js?v=12';
 
 // =========================================================================
     // 2. SHARED GAME STATE, SCENE, RENDERER & HELPERS

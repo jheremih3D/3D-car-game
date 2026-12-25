@@ -1,6 +1,6 @@
-import { unlockAudio } from './audio.js?v=11';
-import { input } from './core.js?v=11';
-import { openGarage } from './garage.js?v=11';
+import { unlockAudio } from './audio.js?v=12';
+import { input } from './core.js?v=12';
+import { openGarage } from './garage.js?v=12';
 
 // =========================================================================
 // TITLE SCREEN -> GARAGE -> GAME.

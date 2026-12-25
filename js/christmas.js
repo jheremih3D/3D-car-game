@@ -2,8 +2,8 @@
 // To switch it off after the holidays, set CHRISTMAS to false (snowy ground stays until you revert this update).
 import * as THREE from '../vendor/three/three.module.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera } from './core.js?v=11';
-import { registerStaticCylinder } from './collisions.js?v=11';
+import { scene, camera } from './core.js?v=12';
+import { registerStaticCylinder } from './collisions.js?v=12';
 
 const CHRISTMAS = true;
 

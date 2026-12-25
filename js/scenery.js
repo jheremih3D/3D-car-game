@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { registerStaticCylinder } from './collisions.js?v=11';
-import { renderer, camera } from './core.js?v=11';
+import { registerStaticCylinder } from './collisions.js?v=12';
+import { renderer, camera } from './core.js?v=12';
 
 // =========================================================================
 // SCENERY: grass, trees, bushes, rocks, flowers, hills and a cheering crowd.

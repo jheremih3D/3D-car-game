@@ -1,17 +1,17 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { CONFIG } from './config.js?v=11';
-import { carState, showToast } from './core.js?v=11';
+import { CONFIG } from './config.js?v=12';
+import { carState, showToast } from './core.js?v=12';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import {
   CAR_CATALOG, PAINT_SWATCHES, getEntry, isModelReady, loadCatalogModel, preloadCatalog,
   instantiateCatalogCar, instantiateCustomCar, paintInstance
-} from './carlib.js?v=11';
-import { applyPreparedCar, setCarClass, setCarPaintColor, getCarClassSpec, getTunedStats } from './car.js?v=11';
-import { refreshTrafficModels, recolorTraffic } from './ai.js?v=11';
-import { markStarted, setInputBlocked } from './menu.js?v=11';
-import { prewarm } from './quality.js?v=11';
-import { setEngineProfile, previewRev } from './audio.js?v=11';
-import { attachPlayerLights } from './lights.js?v=11';
+} from './carlib.js?v=12';
+import { applyPreparedCar, setCarClass, setCarPaintColor, getCarClassSpec, getTunedStats } from './car.js?v=12';
+import { refreshTrafficModels, recolorTraffic } from './ai.js?v=12';
+import { markStarted, setInputBlocked } from './menu.js?v=12';
+import { prewarm } from './quality.js?v=12';
+import { setEngineProfile, previewRev } from './audio.js?v=12';
+import { attachPlayerLights } from './lights.js?v=12';
 
 // =========================================================================
 // GARAGE: pick a car, paint it, or bring your own .glb. Opens after PLAY NOW

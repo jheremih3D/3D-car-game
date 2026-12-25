@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { CONFIG } from './config.js?v=11';
-import { input, carState, juiceState, arcadeState, showToast } from './core.js?v=11';
-import { isInputBlocked } from './menu.js?v=11';
+import { CONFIG } from './config.js?v=12';
+import { input, carState, juiceState, arcadeState, showToast } from './core.js?v=12';
+import { isInputBlocked } from './menu.js?v=12';
 
 // =========================================================================
 // PROCEDURAL WEB AUDIO: multi-gear engine (per-car voice), turbo, nitro roar,

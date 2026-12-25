@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { scene, carState, collisionState, aiState, cameraState, juiceState, arcadeState, showToast } from './core.js?v=11';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=11';
-import { playCollisionSound, playArcadeChime } from './audio.js?v=11';
-import { resetCar } from './car.js?v=11';
-import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js?v=11';
+import { scene, carState, collisionState, aiState, cameraState, juiceState, arcadeState, showToast } from './core.js?v=12';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=12';
+import { playCollisionSound, playArcadeChime } from './audio.js?v=12';
+import { resetCar } from './car.js?v=12';
+import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js?v=12';
 
 // =========================================================================
     // 6D. ARCADE HOOKS: COMBOS, TIME-ATTACK, POLICE PURSUIT, GHOST & GARAGE

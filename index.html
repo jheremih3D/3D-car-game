@@ -36,9 +36,9 @@
   -->
 
   <!-- Custom HUD styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=11">
+  <link rel="stylesheet" href="./css/styles.css?v=12">
   <!-- Tailwind CSS (precompiled from src/tailwind-input.css; rebuild with `npm run build:css`) -->
-  <link rel="stylesheet" href="./css/tailwind.css?v=11">
+  <link rel="stylesheet" href="./css/tailwind.css?v=12">
 </head>
 <body class="text-slate-100">
 
@@ -613,46 +613,19 @@
 
   <!-- Title screen: dismissed by PLAY NOW / Enter / Space -->
   <div id="start-menu" role="dialog" aria-label="3D Car title screen">
-    <div class="menu-sun" aria-hidden="true"></div>
-    <div class="menu-grid" aria-hidden="true"></div>
-    <div class="menu-inner">
-      <div class="menu-kicker">Neon City &bull; Drift &bull; Chase &bull; Jump</div>
-      <h1 class="menu-title">3D CAR</h1>
-      <div class="menu-sub">Open-world arcade driving</div>
-
-      <button id="btn-play-now" type="button" class="menu-play">PLAY NOW</button>
-      <div class="menu-hint">or press <span class="kbd-key">ENTER</span></div>
-
-      <div class="menu-chips">
-        <span class="menu-chip">Police Pursuit <b>5&#9733;</b></span>
-        <span class="menu-chip">Stunt Ramps</span>
-        <span class="menu-chip">Custom .GLB Cars</span>
-        <span class="menu-chip">Neon Underglow &amp; Nitro</span>
+    <div class="cover">
+      <div class="cover-frame">
+        <picture>
+          <source media="(max-aspect-ratio: 1/1)" srcset="./images/cover-tall.jpg?v=12">
+          <img src="./images/cover-wide.jpg?v=12" alt="Merry Christmas! 3D Car, open-world arcade driving, from all of us at Jheremih Studios">
+        </picture>
+        <button id="btn-play-now" type="button" aria-label="Play now"></button>
       </div>
-
-      <div class="menu-controls">
-        <span><span class="kbd-key">W</span><span class="kbd-key">A</span><span class="kbd-key">S</span><span class="kbd-key">D</span> Drive</span>
-        <span><span class="kbd-key">SPACE</span> Handbrake</span>
-        <span><span class="kbd-key">SHIFT</span> Nitro</span>
-        <span><span class="kbd-key">C</span> Camera</span>
-        <span><span class="kbd-key">L</span> Time of day</span>
-        <span><span class="kbd-key">X</span> Photo mode</span>
-      </div>
+      <img class="cover-car" src="./images/cover-car.jpg?v=12" alt="">
     </div>
-
-    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 11</div>
-
-    <!-- Creator credit: animated letter-by-letter on load -->
-    <div class="menu-credit" aria-label="Created by Jheremih">
-      <span class="credit-line" aria-hidden="true"></span>
-      <div class="credit-text">
-        <span class="credit-label">Created by</span>
-        <span class="credit-name" aria-hidden="true"><span style="--i:0">J</span><span style="--i:1">H</span><span style="--i:2">E</span><span style="--i:3">R</span><span style="--i:4">E</span><span style="--i:5">M</span><span style="--i:6">I</span><span style="--i:7">H</span></span>
-      </div>
-      <span class="credit-line" aria-hidden="true"></span>
-    </div>
+    <div class="menu-build" title="Build number: if this is not the latest, hard-refresh (Ctrl+F5)">build 12</div>
   </div>
 
-  <script type="module" src="./js/main.js?v=11"></script>
+  <script type="module" src="./js/main.js?v=12"></script>
 
 </body></html>
