@@ -1,5 +1,5 @@
-import { carState, collisionState, aiState, minimapState, envState, juiceState, arcadeState, showToast } from './core.js?v=12';
-import { ENVIRONMENTS } from './world.js?v=12';
+import { carState, collisionState, aiState, minimapState, envState, juiceState, arcadeState, showToast } from './core.js?v=14';
+import { ENVIRONMENTS } from './world.js?v=14';
 
 // =========================================================================
     // 6C. HEADING-UP CORNER MINIMAP RADAR
@@ -115,6 +115,15 @@ import { ENVIRONMENTS } from './world.js?v=12';
           minimapCtx.lineTo(x2, y2);
           minimapCtx.stroke();
         });
+      }
+
+      if (activeEnv && activeEnv.id === 'bridge') {
+        minimapCtx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+        minimapCtx.lineWidth = Math.max(4, 24 * scale);
+        minimapCtx.beginPath();
+        minimapCtx.moveTo(...toRadar(0, -408));
+        minimapCtx.lineTo(...toRadar(0, 408));
+        minimapCtx.stroke();
       }
 
       // Stunt Launch Ramps (Cyan dots)

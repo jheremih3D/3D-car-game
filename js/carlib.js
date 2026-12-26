@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=12';
+import { CONFIG } from './config.js?v=14';
 
 // =========================================================================
 // CAR LIBRARY: the selectable .glb cars, shared by the garage, player and AI.
@@ -10,6 +10,9 @@ import { CONFIG } from './config.js?v=12';
 //   tune     = this car's handling personality (see the comment on CAR_CATALOG)
 //   engine   = this car's engine sound
 // =========================================================================
+import { mergeVehicle } from './vehicles.js?v=14';
+
+const TOUCH = window.matchMedia('(pointer: coarse)').matches;
 const MODELS_DIR = './models/cars/';
 
 const CAR_CATALOG = [
@@ -51,7 +54,15 @@ const CAR_CATALOG = [
   { id: 'pickup', name: 'Pickup', file: 'car_1.glb', length: 5.18, classKey: 'drift',
     blurb: 'Heavy hauler with a loose, sliding rear.',
     tune: { speed: 0.94, accel: 1.0, brake: 0.9, drag: 1.1, steer: -6, stab: -6, drift: 1.3, nitro: 1.05 },
-    engine: { wave: 'sawtooth', lowHz: 40, highHz: 210, sub: 0.9, harm: 0.1, filterLow: 170, filterHigh: 950, gears: 5, turbo: false, gain: 0.066, lope: 6.5, lopeDepth: 0.35 } }
+    engine: { wave: 'sawtooth', lowHz: 40, highHz: 210, sub: 0.9, harm: 0.1, filterLow: 170, filterHigh: 950, gears: 5, turbo: false, gain: 0.066, lope: 6.5, lopeDepth: 0.35 } },
+  { id: 'danfo', name: 'Danfo', file: 'danfo.glb', own: true, label: 'Lagos Bus', defaultPaint: '#facc15', length: 4.6, classKey: 'gt',
+    blurb: 'The yellow Lagos bus. Owa o! Heavy, loud and unstoppable.',
+    tune: { speed: 0.9, accel: 0.9, brake: 0.9, drag: 1.15, steer: -5, stab: 10, drift: 0.9, nitro: 1.1 },
+    engine: { wave: 'sawtooth', lowHz: 46, highHz: 240, sub: 0.8, harm: 0.2, filterLow: 200, filterHigh: 1200, gears: 4, turbo: false, gain: 0.064, lope: 8, lopeDepth: 0.3 } },
+  { id: 'keke', name: 'Keke Napep', file: 'keke.glb', own: true, label: 'Lagos Tricycle', defaultPaint: '#facc15', length: 2.7, classKey: 'drift',
+    blurb: 'Three wheels, tight turns, squeezes through anywhere.',
+    tune: { speed: 0.72, accel: 1.0, brake: 1.0, drag: 1.0, steer: 12, stab: 6, drift: 0.9, nitro: 0.9 },
+    engine: { wave: 'square', lowHz: 95, highHz: 340, sub: 0.2, harm: 0.4, filterLow: 420, filterHigh: 1900, gears: 4, turbo: false, gain: 0.048, lope: 11, lopeDepth: 0.35 } }
 ];
 
 const PAINT_SWATCHES = [
@@ -87,6 +98,7 @@ function loadCatalogModel(id) {
     loader.load(
       MODELS_DIR + entry.file,
       (gltf) => {
+        try { if (entry.own) gltf.scene = mergeVehicle(gltf.scene); else lighten(gltf.scene); } catch (e) { console.warn(e); }
         c.gltf = gltf;
         readyListeners.forEach((fn) => { try { fn(id); } catch (e) { console.warn(e); } });
         resolve(gltf);
@@ -97,6 +109,28 @@ function loadCatalogModel(id) {
   });
   cache.set(id, c);
   return c.promise;
+}
+
+/** On phones, shrink the 1024px textures to 512px (a quarter of the memory), and do the
+ *  repaint preparation now, while loading, instead of in the middle of a drive. */
+function lighten(sceneRoot) {
+  const done = new Set();
+  sceneRoot.traverse((o) => {
+    if (!o.isMesh) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+      ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'].forEach((k) => {
+        const t = m[k];
+        if (!TOUCH || !t || !t.image || done.has(t.image) || t.image.width <= 512) return;
+        const small = document.createElement('canvas');
+        small.width = small.height = 512;
+        small.getContext('2d').drawImage(t.image, 0, 0, 512, 512);
+        done.add(small);
+        t.image = small;
+        t.needsUpdate = true;
+      });
+      if (BODY_MAT.test(m.name || '') && m.map) neutralizeTexture(m.map);
+    });
+  });
 }
 
 /** Loads the rest of the catalog quietly in the background, one at a time. */
@@ -317,7 +351,7 @@ function pickAiColors(count, playerHex) {
 }
 
 function pickAiModels(count, playerId) {
-  const ids = CAR_CATALOG.map((c) => c.id).filter((id) => id !== playerId);
+  const ids = CAR_CATALOG.filter((c) => !c.own && c.id !== playerId).map((c) => c.id);   // your .glb cars only
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];

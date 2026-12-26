@@ -2,8 +2,10 @@
 // To switch it off after the holidays, set CHRISTMAS to false (snowy ground stays until you revert this update).
 import * as THREE from '../vendor/three/three.module.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera } from './core.js?v=12';
-import { registerStaticCylinder } from './collisions.js?v=12';
+import { scene, camera } from './core.js?v=14';
+import { registerStaticCylinder } from './collisions.js?v=14';
+
+import { HARMATTAN } from './season.js?v=14';
 
 const CHRISTMAS = true;
 
@@ -152,16 +154,22 @@ let flyer = null;
 
 function decorateForChristmas(group, envId) {
   flyer = null;
-  if (!CHRISTMAS || (envId !== 'circuit' && envId !== 'neonCity')) return;
+  if (!CHRISTMAS || HARMATTAN) return;
+  if (envId === 'bridge') {                                   // just the string lights on the bridge
+    const lights = archModel(12.6);
+    for (let z = -330; z <= 330; z += 110) { place(group, lights.posts, solid, 0, z); place(group, lights.bulbs, glow, 0, z); }
+    return;
+  }
+  if (envId !== 'circuit' && envId !== 'neonCity') return;
   const city = envId === 'neonCity';
 
   // Spots are all beside the road, never on it.
-  const trees = city ? [[21, 28], [-21, 100], [21, 136]] : [[-14, 4], [31, 96], [-16, 74], [74, 40]];
-  const sleighs = city ? [[-18, 24, 0]] : [[-13.5, 54, 0]];
+  const trees = city ? [[24, 28], [-24, 100], [24, 136]] : [[-17, 4], [34, 96], [-19, 74], [71, 40]];
+  const sleighs = city ? [[-21, 24, 0]] : [[-16.5, 54, 0]];
   const archZ = city ? [24, 84, 134] : [-24, 42, 68, 160];
-  const archHalf = city ? 10.9 : 9.3;
-  const caneX = city ? 11.6 : 9.9;
-  const giftX = city ? 17 : 12.5;
+  const archHalf = city ? 13.9 : 12.3;
+  const caneX = city ? 14.6 : 12.9;
+  const giftX = city ? 19.5 : 15.5;
 
   const tree = treeModel();
   trees.forEach(([x, z]) => {
@@ -232,7 +240,7 @@ function makeSnow() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   snow = new THREE.Points(geo, new THREE.PointsMaterial({
-    size: 0.3, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false
+    size: HARMATTAN ? 0.13 : 0.3, color: HARMATTAN ? 0xc9a066 : 0xffffff, opacity: HARMATTAN ? 0.7 : 1, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false
   }));
   snow.frustumCulled = false;
   scene.add(snow);
@@ -248,7 +256,8 @@ function updateChristmas(dt) {
   const a = p.array;
   for (let i = 0; i < a.length; i += 3) {
     a[i] = wrap(a[i] + Math.sin(clock + i) * 0.4 * dt, camera.position.x);
-    a[i + 1] -= (2.2 + (i % 7) * 0.2) * dt;
+    a[i + 1] -= (HARMATTAN ? 0.25 : 2.2 + (i % 7) * 0.2) * dt;
+    if (HARMATTAN) a[i] += 1.6 * dt;   // dust drifts sideways
     if (a[i + 1] < 0) a[i + 1] += HEIGHT;
     a[i + 2] = wrap(a[i + 2], camera.position.z);
   }

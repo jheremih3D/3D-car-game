@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=12';
-import { scene, sunLight, handlingState, modelFitState, input, carState, lightingState, juiceState, arcadeState, showToast, resolveModelUrl, computeMeshBoundingBox } from './core.js?v=12';
-import { evaluateCarRampAndGround, resetDynamicProps, resolveCarCollisions } from './collisions.js?v=12';
-import { resetLapTimer } from './effects.js?v=12';
-import { snapCameraImmediately } from './camera.js?v=12';
+import { CONFIG } from './config.js?v=14';
+import { scene, sunLight, handlingState, modelFitState, input, carState, lightingState, juiceState, arcadeState, showToast, resolveModelUrl, computeMeshBoundingBox } from './core.js?v=14';
+import { evaluateCarRampAndGround, resetDynamicProps, resolveCarCollisions } from './collisions.js?v=14';
+import { resetLapTimer } from './effects.js?v=14';
+import { snapCameraImmediately } from './camera.js?v=14';
 
 // =========================================================================
     // 8. CAR BUILDER, AUTO-NORMALIZED .GLB LOADER & ARCADE PHYSICS

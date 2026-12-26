@@ -1,18 +1,21 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { decorateForChristmas } from './christmas.js?v=12';
+import { decorateForLagos, buildBridge } from './lagos.js?v=14';
+import { buildRoadLife } from './hustle.js?v=14';
+import { HARMATTAN } from './season.js?v=14';
+import { decorateForChristmas } from './christmas.js?v=14';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { CONFIG } from './config.js?v=12';
-import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=12';
-import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=12';
-import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=12';
-import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=12';
-import { resetArcadeForMapSwitch } from './arcade.js?v=12';
-import { clearSkidMarks } from './effects.js?v=12';
-import { resetCar } from './car.js?v=12';
-import { applySkyPreset } from './sky.js?v=12';
-import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=12';
-import { prewarm } from './quality.js?v=12';
-import { applyBloomPreset } from './postfx.js?v=12';
+import { CONFIG } from './config.js?v=14';
+import { scene, hemiLight, sunLight, renderer, carState, envState, lightingState, showToast, resolveModelUrl } from './core.js?v=14';
+import { createGroundTexture, createCheckeredTexture, createRumbleCurbTexture, createBuildingWindowTexture } from './textures.js?v=14';
+import { clearWorldColliders, registerStaticBox, registerStaticCylinder, spawnStuntRamp, spawnKnockableCone, spawnCrashBarrel } from './collisions.js?v=14';
+import { clearTraffic, spawnEnvironmentTraffic } from './ai.js?v=14';
+import { resetArcadeForMapSwitch } from './arcade.js?v=14';
+import { clearSkidMarks } from './effects.js?v=14';
+import { resetCar } from './car.js?v=14';
+import { applySkyPreset } from './sky.js?v=14';
+import { applyGrassGround, populateCircuit, populateCity, addCrowd } from './scenery.js?v=14';
+import { prewarm } from './quality.js?v=14';
+import { applyBloomPreset } from './postfx.js?v=14';
 
 // =========================================================================
     // 7. MULTI-ENVIRONMENT BUILDER, CURBS, GRANDSTANDS & TIME-OF-DAY LIGHTING
@@ -85,15 +88,26 @@ import { applyBloomPreset } from './postfx.js?v=12';
       },
       {
         id: 'neonCity',
-        name: 'Neon City',
+        name: 'Lagos City',
         defaultTodIndex: 2
+      },
+      {
+        id: 'bridge',
+        name: 'Third Mainland Bridge',
+        defaultTodIndex: 1
       }
     ];
 
     function setTimeOfDay(index, showNotification = true) {
       const count = TIME_OF_DAY_PRESETS.length;
       lightingState.presetIndex = ((index % count) + count) % count;
-      const preset = TIME_OF_DAY_PRESETS[lightingState.presetIndex];
+      let preset = TIME_OF_DAY_PRESETS[lightingState.presetIndex];
+      if (HARMATTAN) {                                  // dusty sky, short visibility
+        const night = new THREE.Color(preset.skyHex).getHSL({}).l < 0.2;
+        const haze = night ? 0x4d3d2c : 0xd8b888;
+        preset = { ...preset, skyHex: haze, fogNear: 25, fogFar: 230,
+          sky: { ...preset.sky, top: night ? 0x2a2118 : 0xb99b72, mid: haze }, cloud: { lit: haze, shade: haze, cover: 0, opacity: 0 } };
+      }
 
       scene.background = new THREE.Color(preset.skyHex);
       scene.fog = new THREE.Fog(preset.skyHex, preset.fogNear, preset.fogFar);
@@ -278,7 +292,7 @@ import { applyBloomPreset } from './postfx.js?v=12';
 
       // Main Straight (x = 0) & Backstretch (x = 90)
       [0, 90].forEach((rx) => {
-        const strip = new THREE.Mesh(new THREE.PlaneGeometry(16, 376), roadMat);
+        const strip = new THREE.Mesh(new THREE.PlaneGeometry(22, 376), roadMat);
         strip.rotation.x = -Math.PI / 2;
         strip.position.set(rx, 0.015, 0);
         strip.receiveShadow = true;
@@ -294,19 +308,19 @@ import { applyBloomPreset } from './postfx.js?v=12';
       });
 
       // Red & White Racing Road Curbs lining Main Straight, Backstretch & Hairpins
-      addRoadCurbStrip(group, -8.35, -173, -8.35, 173, 0.72);
-      addRoadCurbStrip(group, 8.35, -173, 8.35, 173, 0.72);
-      addRoadCurbStrip(group, 81.65, -173, 81.65, 173, 0.72);
-      addRoadCurbStrip(group, 98.35, -173, 98.35, 173, 0.72);
+      addRoadCurbStrip(group, -11.35, -170, -11.35, 170, 0.72);
+      addRoadCurbStrip(group, 11.35, -170, 11.35, 170, 0.72);
+      addRoadCurbStrip(group, 78.65, -170, 78.65, 170, 0.72);
+      addRoadCurbStrip(group, 101.35, -170, 101.35, 170, 0.72);
       // North & South Hairpin Outer & Inner Apex Curbs
-      addRoadCurbStrip(group, -8.0, 191.3, 98.0, 191.3, 0.78);
-      addRoadCurbStrip(group, 8.5, 172.7, 81.5, 172.7, 0.72);
-      addRoadCurbStrip(group, -8.0, -191.3, 98.0, -191.3, 0.78);
-      addRoadCurbStrip(group, 8.5, -172.7, 81.5, -172.7, 0.72);
+      addRoadCurbStrip(group, -11.0, 194.3, 101.0, 194.3, 0.78);
+      addRoadCurbStrip(group, 11.5, 169.7, 78.5, 169.7, 0.72);
+      addRoadCurbStrip(group, -11.0, -194.3, 101.0, -194.3, 0.78);
+      addRoadCurbStrip(group, 11.5, -169.7, 78.5, -169.7, 0.72);
 
       // North & South Hairpin Connector Straights (z = +182 & z = -182)
       [-182, 182].forEach((rz) => {
-        const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(106, 18), roadMat);
+        const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(112, 24), roadMat);
         crossRoad.rotation.x = -Math.PI / 2;
         crossRoad.position.set(45, 0.016, rz);
         crossRoad.receiveShadow = true;
@@ -315,7 +329,7 @@ import { applyBloomPreset } from './postfx.js?v=12';
 
       // Start / Finish Checkered Strip & Overhead Race Gantry at z = 18
       const finishStrip = new THREE.Mesh(
-        new THREE.PlaneGeometry(16, 3.2),
+        new THREE.PlaneGeometry(22, 3.2),
         new THREE.MeshBasicMaterial({ map: createCheckeredTexture() })
       );
       finishStrip.rotation.x = -Math.PI / 2;
@@ -323,50 +337,50 @@ import { applyBloomPreset } from './postfx.js?v=12';
       group.add(finishStrip);
 
       const gantryMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.4 });
-      [-9.2, 9.2].forEach((gx) => {
+      [-12.2, 12.2].forEach((gx) => {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 6.2, 12), gantryMat);
         post.position.set(gx, 3.1, 18);
         post.castShadow = true;
         group.add(post);
         registerStaticCylinder(gx, 18, 0.45, 6.2);
       });
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(19.6, 1.1, 0.9), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(25.6, 1.1, 0.9), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
       beam.position.set(0, 6.0, 18);
       beam.castShadow = true;
       group.add(beam);
 
       // Outer Guardrails at North & South Turnarounds
-      addBarrierWall(group, 45, 194, 114, 1.4, 0xef4444, 1.3);
-      addBarrierWall(group, 45, -194, 114, 1.4, 0xef4444, 1.3);
+      addBarrierWall(group, 45, 197, 120, 1.4, 0xef4444, 1.3);
+      addBarrierWall(group, 45, -197, 120, 1.4, 0xef4444, 1.3);
 
       // Backstretch Red/White Chicane S-Curve Barriers
       addBarrierWall(group, 94.5, 42, 5.5, 1.2, 0xf8fafc, 1.2);
       addBarrierWall(group, 85.5, -2, 5.5, 1.2, 0xef4444, 1.2);
 
       // Tiered Spectator Grandstands (Main Straight East & North Hairpin West)
-      addGrandstand(group, 17.5, 22, 54, -1, 0xe11d48);
-      addGrandstand(group, -17.5, 126, 38, 1, 0x0284c7);
+      addGrandstand(group, 20.5, 22, 54, -1, 0xe11d48);
+      addGrandstand(group, -20.5, 126, 38, 1, 0x0284c7);
 
       // Pit Control Tower beside Main Straight
       const towerMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
       const tower = new THREE.Mesh(new THREE.BoxGeometry(8, 13, 12), towerMat);
-      tower.position.set(-18, 6.5, 28);
+      tower.position.set(-21, 6.5, 28);
       tower.castShadow = true;
       tower.receiveShadow = true;
       group.add(tower);
-      registerStaticBox(-18, 28, 8, 12, 13);
+      registerStaticBox(-21, 28, 8, 12, 13);
 
       const glassBand = new THREE.Mesh(
         new THREE.BoxGeometry(8.3, 2.6, 12.3),
         new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, metalness: 0.8 })
       );
-      glassBand.position.set(-18, 10.6, 28);
+      glassBand.position.set(-21, 10.6, 28);
       group.add(glassBand);
 
       // Runway Knockable Traffic Cones
       for (let z = 25; z <= 155; z += 18) {
-        spawnKnockableCone(group, -8.4, z);
-        spawnKnockableCone(group, 8.4, z);
+        spawnKnockableCone(group, -11.4, z);
+        spawnKnockableCone(group, 11.4, z);
       }
 
       // Barrel Smash Pyramid at z = 78 on Main Straight
@@ -407,7 +421,7 @@ import { applyBloomPreset } from './postfx.js?v=12';
       const groundMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(1100, 1100),
         new THREE.MeshStandardMaterial({
-          map: createGroundTexture('#aebdd6', '#c3d0e6', '#d9e3f3'),
+          map: (HARMATTAN ? createGroundTexture('#9a7b55', '#a98a62', '#b89a70') : createGroundTexture('#aebdd6', '#c3d0e6', '#d9e3f3')),
           roughness: 0.72,
           metalness: 0.16
         })
@@ -424,7 +438,7 @@ import { applyBloomPreset } from './postfx.js?v=12';
 
       // 3 North-South Avenues (x = -80, 0, +80)
       [-80, 0, 80].forEach((ax) => {
-        const road = new THREE.Mesh(new THREE.PlaneGeometry(18, 344), aveMat);
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(24, 344), aveMat);
         road.rotation.x = -Math.PI / 2;
         road.position.set(ax, 0.016, 40);
         road.receiveShadow = true;
@@ -440,12 +454,12 @@ import { applyBloomPreset } from './postfx.js?v=12';
       });
 
       // Cyan & Dark-Slate Avenue Curbs along Central Boulevard
-      addRoadCurbStrip(group, -9.35, -128, -9.35, 208, 0.72, '#06b6d4', '#1e293b');
-      addRoadCurbStrip(group, 9.35, -128, 9.35, 208, 0.72, '#06b6d4', '#1e293b');
+      addRoadCurbStrip(group, -12.35, -128, -12.35, 208, 0.72, '#06b6d4', '#1e293b');
+      addRoadCurbStrip(group, 12.35, -128, 12.35, 208, 0.72, '#06b6d4', '#1e293b');
 
       // 2 East-West Cross Streets (z = 60 & z = 160)
       [60, 160].forEach((sz) => {
-        const street = new THREE.Mesh(new THREE.PlaneGeometry(240, 18), aveMat);
+        const street = new THREE.Mesh(new THREE.PlaneGeometry(240, 24), aveMat);
         street.rotation.x = -Math.PI / 2;
         street.position.set(0, 0.017, sz);
         street.receiveShadow = true;
@@ -511,7 +525,7 @@ import { applyBloomPreset } from './postfx.js?v=12';
       const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
       for (let z = -60; z <= 190; z += 36) {
         if (Math.abs(z - 60) < 12 || Math.abs(z - 160) < 12) continue;
-        [-10.2, 10.2].forEach((lx) => {
+        [-13.2, 13.2].forEach((lx) => {
           const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 5.4, 8), poleMat);
           pole.position.set(lx, 2.7, z);
           group.add(pole);
@@ -529,8 +543,8 @@ import { applyBloomPreset } from './postfx.js?v=12';
         spawnCrashBarrel(group, bx, 152);
       });
       for (let z = 12; z <= 42; z += 10) {
-        spawnKnockableCone(group, -7.8, z);
-        spawnKnockableCone(group, 7.8, z);
+        spawnKnockableCone(group, -10.8, z);
+        spawnKnockableCone(group, 10.8, z);
       }
 
       // Neon Boulevard Stunt Ramps (Central Avenue Northbound + West Avenue Southbound)
@@ -592,11 +606,15 @@ import { applyBloomPreset } from './postfx.js?v=12';
         buildProvingCircuit(envState.worldGroup);
       } else if (activeEnv.id === 'neonCity') {
         buildSunsetNeonCity(envState.worldGroup);
+      } else if (activeEnv.id === 'bridge') {
+        buildBridge(envState.worldGroup);
       } else {
         buildCustomGlbEnvironment(envState.worldGroup);
       }
 
       decorateForChristmas(envState.worldGroup, activeEnv.id);
+      decorateForLagos(envState.worldGroup, activeEnv.id);
+      buildRoadLife(envState.worldGroup, activeEnv.id);
 
       const mapNameEl = document.getElementById('hud-map-name');
       if (mapNameEl) mapNameEl.textContent = activeEnv.name;

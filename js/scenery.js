@@ -1,7 +1,8 @@
 import * as THREE from '../vendor/three/three.module.js';
+import { HARMATTAN } from './season.js?v=14';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { registerStaticCylinder } from './collisions.js?v=12';
-import { renderer, camera } from './core.js?v=12';
+import { registerStaticCylinder } from './collisions.js?v=14';
+import { renderer, camera } from './core.js?v=14';
 
 // =========================================================================
 // SCENERY: grass, trees, bushes, rocks, flowers, hills and a cheering crowd.
@@ -133,6 +134,7 @@ function addTrees(group, roundItems, pineItems, glow = 0) {
     const b = makeInstanced(group, g.foliage, leafMat, pineItems, { castShadow: true });
     const caps = [[1.0, 0.8, 4.0], [0.8, 0.7, 5.5], [0.6, 0.9, 6.65]].map(([r, h, y]) => new THREE.ConeGeometry(r, h, 7).translate(0, y, 0));
     const c = makeInstanced(group, mergeGeometries(caps.map(nonIndexed)), flat(0xf4f8ff, 0.9), pineItems.map((t) => ({ ...t, color: 0xffffff })));
+    c.visible = !HARMATTAN;   // no snow caps in harmattan
     registerScalable([a, b, c], pineItems.length, 'tree');
   }
 }
@@ -160,10 +162,10 @@ function createGrassTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = size; canvas.height = size;
   const g = canvas.getContext('2d');
-  g.fillStyle = '#dfe8f4';
+  g.fillStyle = (HARMATTAN ? '#b59a68' : '#dfe8f4');
   g.fillRect(0, 0, size, size);
   const r = rng(91);
-  const tones = ['#ffffff', '#d3deee', '#eef4ff', '#c6d4e8', '#f6f9ff', '#dbe5f3'];
+  const tones = (HARMATTAN ? ['#c9ae78', '#a98d5c', '#d4bb86', '#9d8a55', '#c2a46e', '#b09560'] : ['#ffffff', '#d3deee', '#eef4ff', '#c6d4e8', '#f6f9ff', '#dbe5f3']);
   for (let i = 0; i < 2600; i++) {
     g.fillStyle = tones[Math.floor(r() * tones.length)];
     const w = 1 + r() * 3, h = 1 + r() * 4;
@@ -174,7 +176,7 @@ function createGrassTexture() {
     const x = r() * size, y = r() * size, rad = 14 + r() * 30;
     const grad = g.createRadialGradient(x, y, 0, x, y, rad);
     const dark = r() > 0.5;
-    grad.addColorStop(0, dark ? 'rgba(120,145,190,0.18)' : 'rgba(255,255,255,0.35)');
+    grad.addColorStop(0, dark ? (HARMATTAN ? 'rgba(110,80,40,0.2)' : 'rgba(120,145,190,0.18)') : (HARMATTAN ? 'rgba(230,200,140,0.25)' : 'rgba(255,255,255,0.35)'));
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grad;
     g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
@@ -201,10 +203,10 @@ function applyGrassGround(groundMesh) {
 // PROVING CIRCUIT
 // =========================================================================
 const CIRCUIT_ROADS = [
-  { ax: 0, az: -190, bx: 0, bz: 190, hw: 8 },
-  { ax: 90, az: -190, bx: 90, bz: 190, hw: 8 },
-  { ax: -8, az: 182, bx: 98, bz: 182, hw: 9 },
-  { ax: -8, az: -182, bx: 98, bz: -182, hw: 9 }
+  { ax: 0, az: -190, bx: 0, bz: 190, hw: 11 },
+  { ax: 90, az: -190, bx: 90, bz: 190, hw: 11 },
+  { ax: -8, az: 182, bx: 98, bz: 182, hw: 12 },
+  { ax: -8, az: -182, bx: 98, bz: -182, hw: 12 }
 ];
 // [x1, z1, x2, z2] areas that must stay clear (grandstands, tower, pillars, open drift pad)
 const CIRCUIT_KEEP_OUT = [
@@ -228,7 +230,7 @@ function populateCircuit(group) {
   const r = rng(20260);
   const D = DENSITY;
   const roundTrees = [], pines = [], bushes = [], rocks = [], flowers = [];
-  const greens = [0xbfd6d2, 0xd5e6ea, 0x9fbfb4, 0xe8f1f8, 0xaecbc4, 0xf4f8fc];
+  const greens = HARMATTAN ? [0x8a8b45, 0xa0904c, 0x767c3c, 0xb09a58, 0x8f7f42, 0x6f7d40] : [0xbfd6d2, 0xd5e6ea, 0x9fbfb4, 0xe8f1f8, 0xaecbc4, 0xf4f8fc];
   const pineGreens = [0x1f6b3a, 0x25783f, 0x2b7d46, 0x1a5c33];
   let colliders = 0;
 
@@ -315,7 +317,7 @@ function populateCity(group) {
     for (let z = -118; z <= 206; z += 15) {
       if (Math.abs(z - 60) < 13 || Math.abs(z - 160) < 13) continue;
       [-1, 1].forEach((sg) => {
-        const x = ax + sg * 13.2;
+        const x = ax + sg * 16.2;
         addAt(x, z + (sg > 0 ? 0 : 7.5));
       });
     }
@@ -323,7 +325,7 @@ function populateCity(group) {
   [60, 160].forEach((sz) => {
     for (let x = -112; x <= 112; x += 15) {
       if ([-80, 0, 80].some((ax) => Math.abs(x - ax) < 13)) continue;
-      [-1, 1].forEach((sg) => addAt(x + (sg > 0 ? 0 : 7.5), sz + sg * 13.2));
+      [-1, 1].forEach((sg) => addAt(x + (sg > 0 ? 0 : 7.5), sz + sg * 16.2));
     }
   });
   addTrees(group, round, [], 0.9);   // slight emissive so they stay readable at night

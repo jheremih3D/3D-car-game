@@ -1,17 +1,17 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { CONFIG } from './config.js?v=12';
-import { carState, showToast } from './core.js?v=12';
+import { CONFIG } from './config.js?v=14';
+import { carState, showToast } from './core.js?v=14';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import {
   CAR_CATALOG, PAINT_SWATCHES, getEntry, isModelReady, loadCatalogModel, preloadCatalog,
   instantiateCatalogCar, instantiateCustomCar, paintInstance
-} from './carlib.js?v=12';
-import { applyPreparedCar, setCarClass, setCarPaintColor, getCarClassSpec, getTunedStats } from './car.js?v=12';
-import { refreshTrafficModels, recolorTraffic } from './ai.js?v=12';
-import { markStarted, setInputBlocked } from './menu.js?v=12';
-import { prewarm } from './quality.js?v=12';
-import { setEngineProfile, previewRev } from './audio.js?v=12';
-import { attachPlayerLights } from './lights.js?v=12';
+} from './carlib.js?v=14';
+import { applyPreparedCar, setCarClass, setCarPaintColor, getCarClassSpec, getTunedStats } from './car.js?v=14';
+import { refreshTrafficModels, recolorTraffic } from './ai.js?v=14';
+import { markStarted, setInputBlocked } from './menu.js?v=14';
+import { prewarm } from './quality.js?v=14';
+import { setEngineProfile, previewRev } from './audio.js?v=14';
+import { attachPlayerLights } from './lights.js?v=14';
 
 // =========================================================================
 // GARAGE: pick a car, paint it, or bring your own .glb. Opens after PLAY NOW
@@ -159,7 +159,8 @@ function setPreviewInstance(inst) {
     inst.root.rotation.y = -0.5;
     preview.stage.add(inst.root);
     // frame long vehicles a bit further away
-    const d = 5.2 + inst.length * 0.5;
+    // narrow (upright phone) screens need the camera further back to fit the whole vehicle
+    const d = (5.2 + inst.length * 0.5) * Math.min(2.2, Math.max(1, 1.2 / preview.camera.aspect));
     preview.camera.position.set(-d * 0.62, 2.0 + inst.height * 0.25, d * 0.78);
     preview.camera.lookAt(0, -0.2, 0);
   }
@@ -206,10 +207,17 @@ async function selectIndex(i) {
   const item = currentItem();
   const token = ++state.loadToken;
 
+  // danfo and keke start yellow; your own colour comes back on the other cars
+  if (item.id !== state.shownId) {
+    if (item.defaultPaint) { if (!state.userColor) state.userColor = state.color; state.color = item.defaultPaint; }
+    else if (state.userColor) { state.color = state.userColor; state.userColor = null; }
+    state.shownId = item.id;
+  }
+
   ui.name.textContent = item.name;
   ui.blurb.textContent = item.blurb || '';
   ui.count.textContent = `${state.index + 1} / ${list.length}`;
-  ui.classLabel.textContent = item.custom ? 'Custom model' : (getCarClassSpec(item.classKey)?.label || '');
+  ui.classLabel.textContent = item.label || (item.custom ? 'Custom model' : (getCarClassSpec(item.classKey)?.label || ''));
   updateStats(item);
   renderStrip();
 
@@ -252,6 +260,14 @@ async function drive() {
       inst = instantiateCustomCar(state.custom.scene, state.color);
     } else {
       await loadCatalogModel(item.id);
+      // finish loading the traffic cars here, so nothing loads mid-drive (give up waiting after 20s)
+      ui.drive.disabled = true;
+      ui.loading.textContent = 'Loading traffic\u2026';
+      ui.loading.classList.add('show');
+      await Promise.race([preloadCatalog(item.id), new Promise((r) => setTimeout(r, 20000))]);
+      ui.loading.classList.remove('show');
+      ui.loading.textContent = 'Loading car\u2026';
+      ui.drive.disabled = false;
       inst = instantiateCatalogCar(item.id, state.color);
     }
     applyPreparedCar(inst, item.name);

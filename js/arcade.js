@@ -1,9 +1,9 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { scene, carState, collisionState, aiState, cameraState, juiceState, arcadeState, showToast } from './core.js?v=12';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=12';
-import { playCollisionSound, playArcadeChime } from './audio.js?v=12';
-import { resetCar } from './car.js?v=12';
-import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js?v=12';
+import { scene, carState, collisionState, aiState, cameraState, juiceState, arcadeState, showToast } from './core.js?v=14';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=14';
+import { playCollisionSound, playArcadeChime } from './audio.js?v=14';
+import { resetCar } from './car.js?v=14';
+import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js?v=14';
 
 // =========================================================================
     // 6D. ARCADE HOOKS: COMBOS, TIME-ATTACK, POLICE PURSUIT, GHOST & GARAGE
@@ -32,6 +32,9 @@ import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js
       neonCity: [
         [0, 48], [0, 130], [42, 160], [80, 118], [80, 60], [36, 60],
         [0, 160], [-44, 160], [-80, 115], [-80, 60], [-36, 60], [0, -45]
+      ],
+      bridge: [
+        [6, 60], [-6, 160], [6, 280], [-6, 370], [6, 180], [-6, -60], [6, -200], [-6, -360]
       ],
       customGlb: [
         [0, 50], [45, 75], [75, 20], [40, -45], [-30, -50], [-65, 15], [-30, 68]
@@ -566,7 +569,7 @@ import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js
         trapGroup.rotation.y = rotY;
         parentGroup.add(trapGroup);
 
-        [-9.2, 9.2].forEach((sideX) => {
+        [-12.2, 12.2].forEach((sideX) => {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.2, 10), postMat);
           post.position.set(sideX, 2.1, 0);
           trapGroup.add(post);
@@ -1125,6 +1128,6 @@ import { createGlowSpriteTexture, createPoliceDecalTexture } from './textures.js
 
 export {
   initArcade, updateArcade, resetArcadeForMapSwitch,
-  toggleTimeAttack, triggerOrClearPoliceHeat, toggleGhostCar,
+  toggleTimeAttack, triggerOrClearPoliceHeat, addPoliceHeat, saveArcadeProgress, syncGarageAndRecordsUI, toggleGhostCar,
   selectUnderglow, selectFlameStyle
 };

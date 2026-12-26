@@ -1,66 +1,16 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { carState, aiState, cameraState, showToast } from './core.js?v=12';
-import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=12';
-import { playCollisionSound } from './audio.js?v=12';
-import { createCarLights } from './lights.js?v=12';
-import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=12';
+import { carState, aiState, cameraState, showToast } from './core.js?v=14';
+import { evaluatePointRampHeight, emitImpactSparks } from './collisions.js?v=14';
+import { playCollisionSound } from './audio.js?v=14';
+import { createCarLights } from './lights.js?v=14';
+import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, getEntry, loadCatalogModel, paintInstance, pickAiColors, pickAiModels } from './carlib.js?v=14';
 
 // =========================================================================
     // 6B. AUTONOMOUS AI RIVAL RACERS & NEON CITY TRAFFIC CARS
     // =========================================================================
-    function createAiCarMesh(bodyHex) {
-      const group = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: bodyHex,
-        roughness: 0.35,
-        metalness: 0.3
-      });
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
-      const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.8 });
-
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.54, 4.15), bodyMat);
-      chassis.position.y = 0.6;
-      chassis.castShadow = true;
-      chassis.receiveShadow = true;
-      group.add(chassis);
-
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.56, 1.85), glassMat);
-      cabin.position.set(0, 1.15, -0.15);
-      cabin.castShadow = true;
-      group.add(cabin);
-
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.07, 1.72), bodyMat);
-      roof.position.set(0, 1.45, -0.15);
-      group.add(roof);
-
-      const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      [-0.6, 0.6].forEach((x) => {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.08), hlMat);
-        hl.position.set(x, 0.65, 2.08);
-        group.add(hl);
-
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.08), tlMat);
-        tl.position.set(x, 0.65, -2.08);
-        group.add(tl);
-      });
-
-      const wheels = [];
-      const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 14);
-      wheelGeo.rotateZ(Math.PI / 2);
-      [
-        [0.92, 0.36, 1.25],
-        [-0.92, 0.36, 1.25],
-        [0.92, 0.36, -1.25],
-        [-0.92, 0.36, -1.25]
-      ].forEach(([wx, wy, wz]) => {
-        const w = new THREE.Mesh(wheelGeo, darkMat);
-        w.position.set(wx, wy, wz);
-        group.add(w);
-        wheels.push(w);
-      });
-
-      return { group, wheels };
+    // Empty until the real model arrives, so no stand-in box cars are ever shown.
+    function createAiCarMesh() {
+      return { group: new THREE.Group(), wheels: [] };
     }
 
     function clearTraffic() {
@@ -81,8 +31,8 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 24.5,
               startIdx: 1,
               waypoints: [
-                [4.2, -140], [4.2, 168], [45, 182],
-                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [5.8, -140], [5.8, 168], [45, 182],
+                [84.5, 168], [84.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
                 [45, -182]
               ]
             },
@@ -92,8 +42,8 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 22.0,
               startIdx: 4,
               waypoints: [
-                [4.2, -140], [4.2, 168], [45, 182],
-                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [5.8, -140], [5.8, 168], [45, 182],
+                [84.5, 168], [84.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
                 [45, -182]
               ]
             },
@@ -103,8 +53,8 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 26.0,
               startIdx: 7,
               waypoints: [
-                [4.2, -140], [4.2, 168], [45, 182],
-                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [5.8, -140], [5.8, 168], [45, 182],
+                [84.5, 168], [84.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
                 [45, -182]
               ]
             },
@@ -114,8 +64,8 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 23.0,
               startIdx: 0,
               waypoints: [
-                [4.2, -140], [4.2, 168], [45, 182],
-                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [5.8, -140], [5.8, 168], [45, 182],
+                [84.5, 168], [84.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
                 [45, -182]
               ]
             },
@@ -125,8 +75,8 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 25.5,
               startIdx: 3,
               waypoints: [
-                [4.2, -140], [4.2, 168], [45, 182],
-                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [5.8, -140], [5.8, 168], [45, 182],
+                [84.5, 168], [84.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
                 [45, -182]
               ]
             },
@@ -136,8 +86,8 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 21.0,
               startIdx: 5,
               waypoints: [
-                [4.2, -140], [4.2, 168], [45, 182],
-                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [5.8, -140], [5.8, 168], [45, 182],
+                [84.5, 168], [84.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
                 [45, -182]
               ]
             },
@@ -147,8 +97,8 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 24.0,
               startIdx: 8,
               waypoints: [
-                [4.2, -140], [4.2, 168], [45, 182],
-                [86.5, 168], [86.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
+                [5.8, -140], [5.8, 168], [45, 182],
+                [84.5, 168], [84.5, 58], [89.5, 42], [93.5, -2], [90.0, -168],
                 [45, -182]
               ]
             }
@@ -160,7 +110,7 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 17.5,
               startIdx: 0,
               waypoints: [
-                [4.5, 40], [4.5, 160], [80, 160], [80, 60], [4.5, 60]
+                [6, 40], [6, 160], [80, 160], [80, 60], [6, 60]
               ]
             },
             {
@@ -169,7 +119,7 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 16.5,
               startIdx: 2,
               waypoints: [
-                [-4.5, 160], [-4.5, 60], [-80, 60], [-80, 160]
+                [-6, 160], [-6, 60], [-80, 60], [-80, 160]
               ]
             },
             {
@@ -196,7 +146,7 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 17.0,
               startIdx: 2,
               waypoints: [
-                [-75.5, 60], [-75.5, 160], [-4.5, 160], [-4.5, 60]
+                [-75.5, 60], [-75.5, 160], [-6, 160], [-6, 60]
               ]
             },
             {
@@ -205,13 +155,16 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
               speed: 19.0,
               startIdx: 1,
               waypoints: [
-                [4.5, 60], [4.5, 160], [75.5, 160], [75.5, 60]
+                [6, 60], [6, 160], [75.5, 160], [75.5, 60]
               ]
             }
           ];
 
-      for (const cfg of configs) {
-        const { group, wheels } = createAiCarMesh(cfg.colorHex);
+      const bridgeCars = [-3.5, -9, -3.5, -9].map((x, i) => ({ colorCss: '#38bdf8', speed: 17 + i * 2, startIdx: [0, 1, 2, 3][i],
+        waypoints: [[x, -385], [x, -130], [x, 130], [x, 385]] }));
+      const limit = window.matchMedia('(pointer: coarse)').matches ? 5 : configs.length;
+      for (const cfg of (envId === 'bridge' ? bridgeCars : configs).slice(0, limit)) {
+        const { group, wheels } = createAiCarMesh();
         group.visible = aiState.enabled;
         parentGroup.add(group);
 
@@ -223,6 +176,7 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
         group.rotation.y = heading;
 
         aiState.cars.push({
+          envId,
           group,
           wheels,
           waypoints: cfg.waypoints,
@@ -247,13 +201,14 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
       const cars = aiState.cars;
       if (cars.length === 0) return;
       const models = pickAiModels(cars.length, carState.catalogId);
+      if (cars[0].envId !== 'circuit') { models[1] = 'danfo'; models[3] = 'keke'; loadCatalogModel('danfo'); loadCatalogModel('keke'); }
       const colours = pickAiColors(cars.length, carState.paintHex);
       cars.forEach((ai, i) => {
         if (ai.isGlb) return;
         if (!isModelReady(models[i])) return;
-        const inst = instantiateCatalogCar(models[i], colours[i]);
+        const paint = getEntry(models[i]).defaultPaint || colours[i];
+        const inst = instantiateCatalogCar(models[i], paint);
         if (!inst) return;
-        while (ai.group.children.length) ai.group.remove(ai.group.children[0]);
         ai.group.add(inst.root);
         ai.wheels = inst.wheels.map((w) => w.spin);
         ai.wheelRadius = inst.wheelRadius;
@@ -262,13 +217,15 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
         ai.lights = createCarLights(inst, { player: false });
         inst.root.add(ai.lights.group);
         ai.isGlb = true;
-        ai.colorCss = colours[i];
+        ai.colorCss = paint;
+        ai.fixedPaint = !!getEntry(models[i]).defaultPaint;
+        if (window.matchMedia('(pointer: coarse)').matches) inst.root.traverse((o) => { o.castShadow = false; });
       });
     }
 
     /** Re-picks AI colours so none match the player's current paint. */
     function recolorTraffic(playerHex) {
-      const glbCars = aiState.cars.filter((a) => a.isGlb && a.inst);
+      const glbCars = aiState.cars.filter((a) => a.isGlb && a.inst && !a.fixedPaint);
       if (glbCars.length === 0) return;
       const colours = pickAiColors(glbCars.length, playerHex || carState.paintHex);
       glbCars.forEach((ai, i) => {
@@ -305,6 +262,7 @@ import { CAR_CATALOG, isModelReady, onModelReady, instantiateCatalogCar, paintIn
 
       for (let i = 0; i < aiState.cars.length; i++) {
         const ai = aiState.cars[i];
+        if (!ai.isGlb) continue;
         const targetWp = ai.waypoints[ai.wpIndex];
         const dx = targetWp[0] - ai.x;
         const dz = targetWp[1] - ai.z;

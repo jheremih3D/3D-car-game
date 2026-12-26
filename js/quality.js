@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { renderer, scene, camera, sunLight, showToast } from './core.js?v=12';
-import { setBloomMode } from './postfx.js?v=12';
-import { setSceneryQuality } from './scenery.js?v=12';
-import { setSkyQuality } from './sky.js?v=12';
-import { isInputBlocked } from './menu.js?v=12';
-import { setCarLightQuality } from './lights.js?v=12';
+import { renderer, scene, camera, sunLight, showToast } from './core.js?v=14';
+import { setBloomMode } from './postfx.js?v=14';
+import { setSceneryQuality } from './scenery.js?v=14';
+import { setSkyQuality } from './sky.js?v=14';
+import { isInputBlocked } from './menu.js?v=14';
+import { setCarLightQuality } from './lights.js?v=14';
 
 // =========================================================================
 // GRAPHICS QUALITY: High / Medium / Low / Minimum, plus an Auto mode that
